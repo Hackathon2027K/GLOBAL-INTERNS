@@ -4,7 +4,7 @@ import { getStore } from "../../../../../utils/store";
 import { requireAuth } from "../../../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
-  await requireAuth(event, ["admin"]);
+  const admin = await requireAuth(event, ["admin"]);
   const id = getRouterParam(event, "id");
   const store = getStore();
 
@@ -13,7 +13,11 @@ export default defineEventHandler(async (event) => {
     return fail(event, 404, "Company account not found.");
   }
 
-  company.approved = true;
-  return ok(company);
-});
+  company.approvalStatus = "approved";
+  company.rejectionReason = undefined;
+  company.reviewedBy = admin.id;
+  company.reviewedAt = new Date().toISOString().slice(0, 10);
 
+  const { password: _p, ...safe } = company;
+  return ok(safe);
+});

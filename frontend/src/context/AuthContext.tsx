@@ -10,7 +10,14 @@ import type { AuthUser, UserRole } from "../types";
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
-  loginAs: (role: UserRole, email?: string) => Promise<void>;
+  login: (
+    email: string,
+    password: string,
+    expectedRole: UserRole
+  ) => Promise<{ ok: boolean; error?: string; user?: AuthUser }>;
+  register: (
+    payload: Parameters<typeof api.register>[0]
+  ) => Promise<{ ok: boolean; error?: string; user?: AuthUser }>;
   logout: () => void;
 }
 
@@ -25,14 +32,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return raw ? (JSON.parse(raw) as AuthUser) : null;
   });
 
-  async function loginAs(role: UserRole, email?: string) {
-    const res = await api.login(role, email);
+  function persist(nextToken: string, nextUser: AuthUser) {
+    localStorage.setItem("gi_token", nextToken);
+    localStorage.setItem("gi_user", JSON.stringify(nextUser));
+    setToken(nextToken);
+    setUser(nextUser);
+  }
+
+  async function login(
+    email: string,
+    password: string,
+    expectedRole: UserRole
+  ) {
+    const res = await api.login({ email, password, expectedRole });
     if (res.success && res.data) {
-      localStorage.setItem("gi_token", res.data.token);
-      localStorage.setItem("gi_user", JSON.stringify(res.data.user));
-      setToken(res.data.token);
-      setUser(res.data.user);
+      persist(res.data.token, res.data.user);
+      return { ok: true, user: res.data.user };
     }
+    return { ok: false, error: res.error || "Invalid email or password" };
+  }
+
+  async function register(payload: Parameters<typeof api.register>[0]) {
+    const res = await api.register(payload);
+    if (res.success && res.data) {
+      persist(res.data.token, res.data.user);
+      return { ok: true, user: res.data.user };
+    }
+    return { ok: false, error: res.error || "Registration failed." };
   }
 
   function logout() {
@@ -43,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loginAs, logout }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -54,4 +80,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }
-

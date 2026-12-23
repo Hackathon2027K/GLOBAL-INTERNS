@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createError, getHeader, type H3Event } from "h3";
+import { getStore, type ApprovalStatus } from "./store";
 
 export type UserRole = "student" | "company" | "admin";
 
@@ -8,32 +9,9 @@ export interface AuthUser {
   email: string;
   name: string;
   role: UserRole;
-  companyApproved?: boolean;
+  approvalStatus?: ApprovalStatus;
   university?: string;
 }
-
-const DEMO_USERS_BY_TOKEN: Record<string, AuthUser> = {
-  "demo-student-token": {
-    id: "stu-01",
-    email: "aisha.patel@university.edu",
-    name: "Aisha Patel",
-    role: "student",
-    university: "B.Sc. Computer Science — Year 3",
-  },
-  "demo-company-token": {
-    id: "comp-01",
-    email: "hiring@novapay.example",
-    name: "NovaPay Digital",
-    role: "company",
-    companyApproved: true,
-  },
-  "demo-admin-token": {
-    id: "admin-01",
-    email: "admin@globalinterns.example",
-    name: "Platform Admin",
-    role: "admin",
-  },
-};
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -58,6 +36,43 @@ export function getSupabaseServerClient(event: H3Event): SupabaseClient | null {
   return cachedClient;
 }
 
+export function resolveStoreUser(
+  id: string,
+  role: UserRole
+): AuthUser | null {
+  const store = getStore();
+  if (role === "student") {
+    const s = store.students.find((u) => u.id === id);
+    if (!s) return null;
+    return {
+      id: s.id,
+      email: s.email,
+      name: s.fullName,
+      role: "student",
+      university: s.university,
+    };
+  }
+  if (role === "company") {
+    const c = store.companies.find((u) => u.id === id);
+    if (!c) return null;
+    return {
+      id: c.id,
+      email: c.email,
+      name: c.companyName,
+      role: "company",
+      approvalStatus: c.approvalStatus,
+    };
+  }
+  const a = store.admins.find((u) => u.id === id);
+  if (!a) return null;
+  return {
+    id: a.id,
+    email: a.email,
+    name: a.fullName,
+    role: "admin",
+  };
+}
+
 export async function requireAuth(
   event: H3Event,
   allowedRoles?: UserRole[]
@@ -71,16 +86,21 @@ export async function requireAuth(
   }
 
   const token = authHeader.slice("Bearer ".length).trim();
+  const store = getStore();
 
-  let user: AuthUser | null = DEMO_USERS_BY_TOKEN[token] ?? null;
+  let user: AuthUser | null = null;
+
+  const session = store.tokens[token];
+  if (session) {
+    user = resolveStoreUser(session.id, session.role);
+  }
 
   if (!user) {
     const supabase = getSupabaseServerClient(event);
     if (!supabase) {
       throw createError({
         statusCode: 401,
-        statusMessage:
-          "Invalid token. Configure SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY or use a demo token.",
+        statusMessage: "Invalid or expired session token.",
       });
     }
 
@@ -92,16 +112,17 @@ export async function requireAuth(
       });
     }
 
-    const roleMeta = data.user.user_metadata?.role;
+    // Prefer secure server-only app_metadata.role
+    const roleMeta =
+      data.user.app_metadata?.role ?? data.user.user_metadata?.role;
     const role: UserRole =
       roleMeta === "company" || roleMeta === "admin" ? roleMeta : "student";
 
     user = {
       id: data.user.id,
       email: data.user.email ?? "",
-      name: (data.user.user_metadata?.full_name as string) || "Learner",
+      name: (data.user.user_metadata?.full_name as string) || "User",
       role,
-      university: data.user.user_metadata?.university as string | undefined,
     };
   }
 
@@ -114,4 +135,3 @@ export async function requireAuth(
 
   return user;
 }
-

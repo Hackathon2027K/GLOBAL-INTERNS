@@ -1,11 +1,41 @@
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
+export interface StudentAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  password: string;
+  university: string;
+  degreeProgram?: string;
+  skills: string[];
+  githubUrl?: string;
+  createdAt: string;
+}
+
 export interface CompanyAccount {
   id: string;
-  name: string;
+  companyName: string;
+  contactName: string;
   email: string;
+  password: string;
   sector: string;
+  websiteUrl?: string;
+  description?: string;
   initials: string;
   accent: string;
-  approved: boolean;
+  approvalStatus: ApprovalStatus;
+  rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface AdminAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  password: string;
+  department: string;
   createdAt: string;
 }
 
@@ -27,6 +57,7 @@ export interface Internship {
   spotsAvailable: number;
   deadline: string;
   status: "open" | "closed";
+  createdAt: string;
 }
 
 export type ApplicationStatus =
@@ -56,16 +87,6 @@ export interface Application {
   submittedAt: string;
 }
 
-export interface MilestoneUpdate {
-  id: string;
-  applicationId: string;
-  weekNumber: number;
-  summary: string;
-  artifactUrl?: string;
-  verifiedByCompany: boolean;
-  submittedAt: string;
-}
-
 export interface PerformanceReview {
   id: string;
   applicationId: string;
@@ -77,62 +98,128 @@ export interface PerformanceReview {
 }
 
 export interface PrototypeStore {
-  studentCount: number;
+  students: StudentAccount[];
   companies: CompanyAccount[];
+  admins: AdminAccount[];
   internships: Internship[];
   applications: Application[];
-  milestones: MilestoneUpdate[];
   reviews: PerformanceReview[];
+  tokens: Record<string, { id: string; role: "student" | "company" | "admin" }>;
 }
 
 const globalStore = globalThis as unknown as {
-  __giNuxtStore?: PrototypeStore;
+  __giNuxtStoreV2?: PrototypeStore;
 };
 
 export function getStore(): PrototypeStore {
-  if (!globalStore.__giNuxtStore) {
-    globalStore.__giNuxtStore = {
-      studentCount: 148,
+  if (!globalStore.__giNuxtStoreV2) {
+    globalStore.__giNuxtStoreV2 = {
+      students: [
+        {
+          id: "stu-01",
+          fullName: "Aisha Patel",
+          email: "student@globalinterns.com",
+          password: "password123",
+          university: "National Institute of Technology",
+          degreeProgram: "B.Sc. Computer Science — Year 3",
+          skills: ["React", "TypeScript", "Tailwind CSS"],
+          githubUrl: "https://github.com/aisha-demo",
+          createdAt: "2026-12-01",
+        },
+        {
+          id: "stu-02",
+          fullName: "Rahul Verma",
+          email: "rahul@university.edu",
+          password: "password123",
+          university: "Anna University",
+          degreeProgram: "B.Tech Information Technology — Year 4",
+          skills: ["Python", "SQL", "Data Viz"],
+          githubUrl: "https://github.com/rahul-demo",
+          createdAt: "2026-12-04",
+        },
+        {
+          id: "stu-03",
+          fullName: "Sneha Iyer",
+          email: "sneha@university.edu",
+          password: "password123",
+          university: "VIT Vellore",
+          degreeProgram: "B.Des Product Design — Year 3",
+          skills: ["UI/UX", "Figma", "Prototyping"],
+          createdAt: "2026-12-10",
+        },
+      ],
       companies: [
         {
           id: "comp-01",
-          name: "NovaPay Digital",
-          email: "hiring@novapay.example",
+          companyName: "NovaPay Digital",
+          contactName: "Maya Nair",
+          email: "company@novapay.com",
+          password: "password123",
           sector: "FinTech",
+          websiteUrl: "https://novapay.example",
+          description: "Digital banking and payments platform for emerging markets.",
           initials: "NP",
-          accent: "bg-indigo-100 text-indigo-700",
-          approved: true,
+          accent: "bg-sky-100 text-sky-700",
+          approvalStatus: "approved",
+          reviewedBy: "admin-01",
+          reviewedAt: "2026-11-02",
           createdAt: "2026-11-01",
         },
         {
           id: "comp-02",
-          name: "VerdeGrid Labs",
-          email: "talent@verdegrid.example",
+          companyName: "VerdeGrid Labs",
+          contactName: "Alex Kim",
+          email: "talent@verdegrid.com",
+          password: "password123",
           sector: "CleanTech",
+          websiteUrl: "https://verdegrid.example",
+          description: "Renewable energy analytics and carbon telemetry.",
           initials: "VG",
           accent: "bg-emerald-100 text-emerald-700",
-          approved: true,
+          approvalStatus: "approved",
+          reviewedBy: "admin-01",
+          reviewedAt: "2026-11-11",
           createdAt: "2026-11-10",
         },
         {
           id: "comp-03",
-          name: "CareBridge Health",
-          email: "design@carebridge.example",
+          companyName: "CareBridge Health",
+          contactName: "Dr. Elena Morales",
+          email: "design@carebridge.com",
+          password: "password123",
           sector: "HealthTech",
+          websiteUrl: "https://carebridge.example",
+          description: "Accessible telehealth and patient scheduling software.",
           initials: "CB",
-          accent: "bg-sky-100 text-sky-700",
-          approved: true,
+          accent: "bg-indigo-100 text-indigo-700",
+          approvalStatus: "approved",
+          reviewedBy: "admin-01",
+          reviewedAt: "2026-11-19",
           createdAt: "2026-11-18",
         },
         {
           id: "comp-04",
-          name: "QuantumLeaf AI",
-          email: "hello@quantumleaf.example",
+          companyName: "QuantumLeaf AI",
+          contactName: "Vikram Rao",
+          email: "hello@quantumleaf.com",
+          password: "password123",
           sector: "AI / ML",
+          websiteUrl: "https://quantumleaf.example",
+          description: "Applied document AI & automation workflows.",
           initials: "QL",
           accent: "bg-amber-100 text-amber-800",
-          approved: false,
+          approvalStatus: "pending",
           createdAt: "2026-12-18",
+        },
+      ],
+      admins: [
+        {
+          id: "admin-01",
+          fullName: "Platform Admin",
+          email: "admin@globalinterns.com",
+          password: "admin123",
+          department: "Platform Operations",
+          createdAt: "2026-10-01",
         },
       ],
       internships: [
@@ -142,7 +229,7 @@ export function getStore(): PrototypeStore {
           companyName: "NovaPay Digital",
           companySector: "FinTech",
           companyInitials: "NP",
-          companyAccent: "bg-indigo-100 text-indigo-700",
+          companyAccent: "bg-sky-100 text-sky-700",
           title: "Frontend Engineering Virtual Intern",
           duration: "8 Weeks",
           mode: "Virtual / Remote",
@@ -159,11 +246,11 @@ export function getStore(): PrototypeStore {
           terms: [
             "Commit 12–15 hours per week across the 8-week virtual cohort.",
             "Maintain confidentiality over partner repositories and test data.",
-            "Submit weekly milestone updates for company verification.",
           ],
           spotsAvailable: 6,
           deadline: "2027-01-20",
           status: "open",
+          createdAt: "2026-12-01",
         },
         {
           id: "int-data-climate",
@@ -188,11 +275,11 @@ export function getStore(): PrototypeStore {
           terms: [
             "Commit 10–12 hours per week for 10 weeks remotely.",
             "Use only anonymized sandbox telemetry datasets provided by VerdeGrid.",
-            "Submit weekly milestone logs for mentor sign-off.",
           ],
           spotsAvailable: 4,
           deadline: "2027-01-28",
           status: "open",
+          createdAt: "2026-12-03",
         },
         {
           id: "int-uiux-healthtech",
@@ -200,7 +287,7 @@ export function getStore(): PrototypeStore {
           companyName: "CareBridge Health",
           companySector: "HealthTech",
           companyInitials: "CB",
-          companyAccent: "bg-sky-100 text-sky-700",
+          companyAccent: "bg-indigo-100 text-indigo-700",
           title: "Product Design (UI/UX) Intern",
           duration: "6 Weeks",
           mode: "Virtual / Remote",
@@ -221,6 +308,7 @@ export function getStore(): PrototypeStore {
           spotsAvailable: 5,
           deadline: "2027-01-25",
           status: "open",
+          createdAt: "2026-12-05",
         },
         {
           id: "int-backend-api",
@@ -228,7 +316,7 @@ export function getStore(): PrototypeStore {
           companyName: "NovaPay Digital",
           companySector: "FinTech",
           companyInitials: "NP",
-          companyAccent: "bg-indigo-100 text-indigo-700",
+          companyAccent: "bg-sky-100 text-sky-700",
           title: "Backend API & PostgreSQL Intern",
           duration: "12 Weeks",
           mode: "Virtual / Remote",
@@ -244,11 +332,12 @@ export function getStore(): PrototypeStore {
           ],
           terms: [
             "Commit 15 hours per week across 12 weeks.",
-            "Follow Git pull-request standards and submit weekly milestone logs.",
+            "Follow Git pull-request standards.",
           ],
           spotsAvailable: 3,
           deadline: "2027-02-05",
           status: "open",
+          createdAt: "2026-12-08",
         },
       ],
       applications: [
@@ -261,7 +350,7 @@ export function getStore(): PrototypeStore {
           duration: "8 Weeks",
           studentId: "stu-01",
           studentName: "Aisha Patel",
-          studentEmail: "aisha.patel@university.edu",
+          studentEmail: "student@globalinterns.com",
           resumeUrl: "https://drive.google.com/example-aisha-resume",
           bio: "Third-year CS student with two React & TypeScript web projects and strong focus on accessible UI.",
           skills: ["React", "TypeScript", "Tailwind CSS"],
@@ -280,7 +369,7 @@ export function getStore(): PrototypeStore {
           duration: "6 Weeks",
           studentId: "stu-01",
           studentName: "Aisha Patel",
-          studentEmail: "aisha.patel@university.edu",
+          studentEmail: "student@globalinterns.com",
           resumeUrl: "https://drive.google.com/example-aisha-resume",
           bio: "Focused on accessible healthcare interfaces and responsive Figma prototypes.",
           skills: ["UI/UX", "Figma", "Prototyping"],
@@ -290,16 +379,24 @@ export function getStore(): PrototypeStore {
           termsAccepted: true,
           submittedAt: "2026-09-14",
         },
-      ],
-      milestones: [
         {
-          id: "ms-201",
-          applicationId: "app-102",
-          weekNumber: 1,
-          summary: "Completed WCAG AA accessibility audit of booking flow.",
-          artifactUrl: "https://figma.com/file/example-audit",
-          verifiedByCompany: true,
-          submittedAt: "2026-09-28",
+          id: "app-103",
+          internshipId: "int-data-climate",
+          internshipTitle: "Data Analytics & Python Intern",
+          companyId: "comp-02",
+          companyName: "VerdeGrid Labs",
+          duration: "10 Weeks",
+          studentId: "stu-02",
+          studentName: "Rahul Verma",
+          studentEmail: "rahul@university.edu",
+          resumeUrl: "https://drive.google.com/example-rahul-resume",
+          bio: "Final-year IT student experienced in Python ETL pipelines and PostgreSQL analytics.",
+          skills: ["Python", "SQL", "Data Viz"],
+          githubUrl: "https://github.com/rahul-demo",
+          portfolioUrls: [],
+          status: "submitted",
+          termsAccepted: false,
+          submittedAt: "2026-12-15",
         },
       ],
       reviews: [
@@ -314,8 +411,12 @@ export function getStore(): PrototypeStore {
           createdAt: "2026-11-05",
         },
       ],
+      tokens: {
+        "demo-student-token": { id: "stu-01", role: "student" },
+        "demo-company-token": { id: "comp-01", role: "company" },
+        "demo-admin-token": { id: "admin-01", role: "admin" },
+      },
     };
   }
-  return globalStore.__giNuxtStore;
+  return globalStore.__giNuxtStoreV2;
 }
-

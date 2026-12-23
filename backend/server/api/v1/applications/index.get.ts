@@ -16,10 +16,8 @@ export default defineEventHandler(async (event) => {
 
   const enriched = apps.map((app) => ({
     ...app,
-    milestones: store.milestones.filter((m) => m.applicationId === app.id),
     review: store.reviews.find((r) => r.applicationId === app.id) ?? null,
   }));
 
   return ok(enriched);
 });
-

@@ -1,22 +1,42 @@
 export type UserRole = "student" | "company" | "admin";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   role: UserRole;
-  companyApproved?: boolean;
+  approvalStatus?: ApprovalStatus;
   university?: string;
+}
+
+export interface StudentRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  university: string;
+  degreeProgram?: string;
+  skills: string[];
+  githubUrl?: string;
+  createdAt: string;
+  applicationsCount?: number;
+  enrolledCount?: number;
 }
 
 export interface CompanyAccount {
   id: string;
-  name: string;
+  companyName: string;
+  contactName: string;
   email: string;
   sector: string;
+  websiteUrl?: string;
+  description?: string;
   initials: string;
   accent: string;
-  approved: boolean;
+  approvalStatus: ApprovalStatus;
+  rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
   createdAt: string;
 }
 
@@ -38,6 +58,8 @@ export interface Internship {
   spotsAvailable: number;
   deadline: string;
   status: "open" | "closed";
+  createdAt?: string;
+  applicantsCount?: number;
 }
 
 export type ApplicationStatus =
@@ -46,16 +68,6 @@ export type ApplicationStatus =
   | "rejected"
   | "enrolled"
   | "completed";
-
-export interface MilestoneUpdate {
-  id: string;
-  applicationId: string;
-  weekNumber: number;
-  summary: string;
-  artifactUrl?: string;
-  verifiedByCompany: boolean;
-  submittedAt: string;
-}
 
 export interface PerformanceReview {
   id: string;
@@ -85,7 +97,6 @@ export interface Application {
   status: ApplicationStatus;
   termsAccepted: boolean;
   submittedAt: string;
-  milestones?: MilestoneUpdate[];
   review?: PerformanceReview | null;
 }
 
@@ -95,10 +106,13 @@ export interface AdminOverview {
     companies: number;
     approvedCompanies: number;
     pendingCompanies: number;
+    rejectedCompanies: number;
     activeInternships: number;
     completedInternships: number;
   };
   companies: CompanyAccount[];
+  internships: Internship[];
+  students: StudentRecord[];
 }
 
 export interface ApiResponse<T> {
@@ -106,3 +120,4 @@ export interface ApiResponse<T> {
   data: T | null;
   error: string | null;
 }
+

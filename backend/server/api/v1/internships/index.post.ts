@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const store = getStore();
 
   const company = store.companies.find((c) => c.id === user.id);
-  if (!company?.approved) {
+  if (!company || company.approvalStatus !== "approved") {
     return fail(
       event,
       403,
@@ -26,14 +26,18 @@ export default defineEventHandler(async (event) => {
     terms?: string[];
   }>(event);
 
-  if (!body?.title?.trim() || !body?.duration?.trim() || !body?.description?.trim()) {
+  if (
+    !body?.title?.trim() ||
+    !body?.duration?.trim() ||
+    !body?.description?.trim()
+  ) {
     return fail(event, 400, "title, duration, and description are required.");
   }
 
   const created = {
     id: `int-${Date.now()}`,
     companyId: company.id,
-    companyName: company.name,
+    companyName: company.companyName,
     companySector: company.sector,
     companyInitials: company.initials,
     companyAccent: company.accent,
@@ -47,13 +51,13 @@ export default defineEventHandler(async (event) => {
     terms:
       Array.isArray(body.terms) && body.terms.length > 0
         ? body.terms
-        : ["Commit to agreed weekly hours and submit milestone updates."],
+        : ["Commit to agreed weekly hours."],
     spotsAvailable: 5,
     deadline: "2027-02-28",
     status: "open" as const,
+    createdAt: new Date().toISOString().slice(0, 10),
   };
 
   store.internships.unshift(created);
   return ok(created, event, 201);
 });
-

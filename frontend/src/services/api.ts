@@ -6,7 +6,6 @@ import type {
   AuthUser,
   CompanyAccount,
   Internship,
-  MilestoneUpdate,
   PerformanceReview,
   UserRole,
 } from "../types";
@@ -44,17 +43,41 @@ async function request<T>(
     return {
       success: false,
       data: null,
-      error: "Unable to reach the Nuxt 3 REST API server.",
+      error: "Unable to reach the Global Interns API server.",
     };
   }
 }
 
 export const api = {
-  login(role: UserRole, email?: string) {
+  login(payload: { email: string; password: string; expectedRole: UserRole }) {
     return request<{ token: string; user: AuthUser }>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ role, email }),
+      body: JSON.stringify(payload),
     });
+  },
+
+  register(payload: {
+    role: "student" | "company";
+    email: string;
+    password: string;
+    fullName?: string;
+    university?: string;
+    degreeProgram?: string;
+    skills?: string[];
+    companyName?: string;
+    contactName?: string;
+    sector?: string;
+    websiteUrl?: string;
+    description?: string;
+  }) {
+    return request<{ token: string; user: AuthUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  me() {
+    return request<AuthUser>("/auth/me");
   },
 
   listInternships(q?: string, skill?: string) {
@@ -120,27 +143,6 @@ export const api = {
     );
   },
 
-  submitMilestone(payload: {
-    applicationId: string;
-    weekNumber?: number;
-    summary: string;
-    artifactUrl?: string;
-  }) {
-    return request<MilestoneUpdate>("/milestones", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  },
-
-  verifyMilestone(id: string) {
-    return request<MilestoneUpdate>(
-      `/milestones/${encodeURIComponent(id)}/verify`,
-      {
-        method: "PATCH",
-      }
-    );
-  },
-
   submitReview(payload: {
     applicationId: string;
     rating: number;
@@ -160,8 +162,16 @@ export const api = {
   approveCompany(id: string) {
     return request<CompanyAccount>(
       `/admin/companies/${encodeURIComponent(id)}/approve`,
+      { method: "PATCH" }
+    );
+  },
+
+  rejectCompany(id: string, reason?: string) {
+    return request<CompanyAccount>(
+      `/admin/companies/${encodeURIComponent(id)}/reject`,
       {
         method: "PATCH",
+        body: JSON.stringify({ reason }),
       }
     );
   },
