@@ -298,6 +298,7 @@ export const api = {
     city?: string;
     phone?: string;
     timezone?: string;
+    preferredLanguage?: string;
     university: string;
     degreeProgram?: string;
     skills: string[];
@@ -345,6 +346,7 @@ export const api = {
     country: string;
     city?: string;
     phone?: string;
+    timezone?: string;
     sector: string;
     companySize?: string;
     registrationNumber?: string;

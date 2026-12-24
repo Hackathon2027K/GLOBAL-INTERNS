@@ -5,13 +5,11 @@ import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
 import { AlertBanner } from "../../components/ui/AlertBanner";
 import { CountrySelect } from "../../components/ui/CountrySelect";
+import { LanguagesSelector } from "../../components/ui/LanguagesSelector";
 import { PhoneInputWithOtp } from "../../components/ui/PhoneInputWithOtp";
-import {
-  TimezoneSelect,
-  getDefaultTimezoneForCountry,
-} from "../../components/ui/TimezoneSelect";
+import { getDefaultTimezoneForCountry } from "../../components/ui/TimezoneSelect";
 import { useAuth } from "../../context/AuthContext";
-import { COMMON_LANGUAGES, COMPANY_SIZES } from "../../data/countries";
+import { COMPANY_SIZES } from "../../data/countries";
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
@@ -40,7 +38,7 @@ export function RegisterPage() {
 
   // Intern fields
   const [fullName, setFullName] = useState("");
-  const [preferredLanguage, setPreferredLanguage] = useState<string>("English");
+  const [languagesKnown, setLanguagesKnown] = useState<string[]>(["English"]);
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
   const [graduationYear, setGraduationYear] = useState("2026");
@@ -87,7 +85,7 @@ export function RegisterPage() {
             phoneCountryCode,
             phoneOtp: verifiedOtp,
             timezone,
-            preferredLanguage,
+            preferredLanguage: languagesKnown.join(", ") || "English",
             fullName,
             university,
             degreeProgram,
@@ -223,48 +221,25 @@ export function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      City *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g. Bengaluru / London"
-                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Time Zone
-                    </label>
-                    <TimezoneSelect
-                      className="mt-1"
-                      countryCode={countryCode}
-                      value={timezone}
-                      onChange={setTimezone}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Preferred Language
-                    </label>
-                    <select
-                      value={preferredLanguage}
-                      onChange={(e) => setPreferredLanguage(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    >
-                      {COMMON_LANGUAGES.map((lang) => (
-                        <option key={lang} value={lang}>
-                          {lang}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Bengaluru / London"
+                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                  />
                 </div>
+
+                <LanguagesSelector
+                  label="Languages Known"
+                  value={languagesKnown}
+                  onChange={setLanguagesKnown}
+                />
 
                 <PhoneInputWithOtp
                   label="Mobile Number (OTP Verification Required) *"
@@ -393,7 +368,7 @@ export function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
                       HQ Country *
@@ -422,17 +397,6 @@ export function RegisterPage() {
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Singapore / Austin"
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      HQ Time Zone
-                    </label>
-                    <TimezoneSelect
-                      className="mt-1"
-                      countryCode={countryCode}
-                      value={timezone}
-                      onChange={setTimezone}
                     />
                   </div>
                 </div>

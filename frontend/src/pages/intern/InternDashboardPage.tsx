@@ -27,6 +27,8 @@ import {
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { CountrySelect } from "../../components/ui/CountrySelect";
+import { LanguagesSelector } from "../../components/ui/LanguagesSelector";
+import { LocalTimeBadge } from "../../components/ui/LocalTimeBadge";
 import {
   TimezoneSelect,
   getDefaultTimezoneForCountry,
@@ -68,6 +70,7 @@ export function InternDashboardPage() {
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [timezone, setTimezone] = useState("");
+  const [languagesKnown, setLanguagesKnown] = useState<string[]>(["English"]);
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
   const [skillsText, setSkillsText] = useState("");
@@ -82,7 +85,17 @@ export function InternDashboardPage() {
     setCountry(p.country || "India");
     setCity(p.city || "");
     setPhone(p.phone || "");
-    setTimezone(p.timezone || "");
+    setTimezone(
+      p.timezone || getDefaultTimezoneForCountry(findCountryByName(p.country)?.code)
+    );
+    setLanguagesKnown(
+      p.preferredLanguage
+        ? p.preferredLanguage
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : ["English"]
+    );
     setUniversity(p.university);
     setDegreeProgram(p.degreeProgram || "");
     setSkillsText(p.skills.join(", "));
@@ -129,6 +142,7 @@ export function InternDashboardPage() {
       city: city || undefined,
       phone: phone || undefined,
       timezone: timezone || undefined,
+      preferredLanguage: languagesKnown.join(", ") || undefined,
       university,
       degreeProgram: degreeProgram || undefined,
       skills: skillsText
@@ -325,6 +339,12 @@ export function InternDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <LocalTimeBadge
+              timezone={
+                timezone ||
+                getDefaultTimezoneForCountry(findCountryByName(country)?.code)
+              }
+            />
             <Link
               to="/internships"
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-teal-800"
@@ -787,6 +807,12 @@ export function InternDashboardPage() {
                     />
                   </div>
                 </div>
+
+                <LanguagesSelector
+                  label="Languages Known"
+                  value={languagesKnown}
+                  onChange={setLanguagesKnown}
+                />
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>

@@ -29,8 +29,13 @@ import {
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { CountrySelect } from "../../components/ui/CountrySelect";
+import { LocalTimeBadge } from "../../components/ui/LocalTimeBadge";
+import {
+  TimezoneSelect,
+  getDefaultTimezoneForCountry,
+} from "../../components/ui/TimezoneSelect";
 import { useAuth } from "../../context/AuthContext";
-import { COMPANY_SIZES } from "../../data/countries";
+import { COMPANY_SIZES, findCountryByName } from "../../data/countries";
 import { api } from "../../services/api";
 import type { Application, Internship, PartnerAccount } from "../../types";
 
@@ -106,6 +111,9 @@ export function PartnerDashboardPage() {
   const [pCountry, setPCountry] = useState("India");
   const [pCity, setPCity] = useState("");
   const [pPhone, setPPhone] = useState("");
+  const [pTimezone, setPTimezone] = useState(() =>
+    getDefaultTimezoneForCountry("IN")
+  );
   const [pSector, setPSector] = useState("");
   const [pSize, setPSize] = useState("");
   const [pRegNo, setPRegNo] = useState("");
@@ -137,6 +145,10 @@ export function PartnerDashboardPage() {
     setPCountry(p.country || "India");
     setPCity(p.city || "");
     setPPhone(p.phone || "");
+    setPTimezone(
+      p.timezone ||
+        getDefaultTimezoneForCountry(findCountryByName(p.country)?.code)
+    );
     setPSector(p.sector);
     setPSize(p.companySize || "");
     setPRegNo(p.registrationNumber || "");
@@ -281,6 +293,7 @@ export function PartnerDashboardPage() {
       country: pCountry,
       city: pCity || undefined,
       phone: pPhone || undefined,
+      timezone: pTimezone || undefined,
       sector: pSector,
       companySize: pSize || undefined,
       registrationNumber: pRegNo || undefined,
@@ -464,6 +477,7 @@ export function PartnerDashboardPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2.5">
+            <LocalTimeBadge timezone={pTimezone} />
             {isApproved && (
               <button
                 type="button"
@@ -1037,7 +1051,10 @@ export function PartnerDashboardPage() {
                   <CountrySelect
                     className="mt-1"
                     value={pCountry}
-                    onChange={(name) => setPCountry(name)}
+                    onChange={(name, meta) => {
+                      setPCountry(name);
+                      setPTimezone(getDefaultTimezoneForCountry(meta.code));
+                    }}
                   />
                 </div>
                 <div>
@@ -1048,6 +1065,16 @@ export function PartnerDashboardPage() {
                   <label className="block text-xs font-semibold text-zinc-700">Mobile Number</label>
                   <input value={pPhone} onChange={(e) => setPPhone(e.target.value)} className={inputCls} />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700">HQ Time Zone</label>
+                <TimezoneSelect
+                  className="mt-1 rounded-xl text-xs"
+                  countryCode={findCountryByName(pCountry)?.code}
+                  value={pTimezone}
+                  onChange={setPTimezone}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

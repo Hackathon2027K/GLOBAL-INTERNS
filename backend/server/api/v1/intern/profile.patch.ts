@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     city?: string;
     phone?: string;
     timezone?: string;
+    preferredLanguage?: string;
     university?: string;
     degreeProgram?: string;
     skills?: string[];
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
     city: body.city?.trim() || null,
     phone: body.phone?.trim() || null,
     timezone: body.timezone?.trim() || null,
+    preferred_language: body.preferredLanguage?.trim() || null,
     university: body.university.trim(),
     degree_program: body.degreeProgram?.trim() || null,
     skills: Array.isArray(body.skills) ? body.skills : [],
