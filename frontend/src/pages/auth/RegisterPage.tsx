@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, Building2, GraduationCap } from "lucide-react";
+import { Building2, Globe, GraduationCap } from "lucide-react";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
+import { AlertBanner } from "../../components/ui/AlertBanner";
 import { useAuth } from "../../context/AuthContext";
+import { COMPANY_SIZES, COUNTRIES } from "../../data/countries";
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
@@ -13,20 +15,33 @@ export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  const detectedTz =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC";
+
   const [role, setRole] = useState<"intern" | "partner">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [country, setCountry] = useState("India");
+  const [city, setCity] = useState("");
+  const [phone, setPhone] = useState("");
 
   // Intern fields
   const [fullName, setFullName] = useState("");
+  const [timezone, setTimezone] = useState(detectedTz);
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
   const [skillsText, setSkillsText] = useState("");
+  const [githubUrl, setGithubUrl] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
 
   // Partner fields
   const [partnerName, setPartnerName] = useState("");
   const [contactName, setContactName] = useState("");
   const [sector, setSector] = useState("Technology");
+  const [companySize, setCompanySize] = useState<string>(COMPANY_SIZES[1]);
+  const [registrationNumber, setRegistrationNumber] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [description, setDescription] = useState("");
 
@@ -44,6 +59,10 @@ export function RegisterPage() {
             role: "intern",
             email,
             password,
+            country,
+            city,
+            phone,
+            timezone,
             fullName,
             university,
             degreeProgram,
@@ -51,16 +70,23 @@ export function RegisterPage() {
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean),
+            githubUrl: githubUrl || undefined,
+            linkedinUrl: linkedinUrl || undefined,
           })
         : await register({
             role: "partner",
             email,
             password,
+            country,
+            city,
+            phone,
             partnerName,
             contactName,
             sector,
-            websiteUrl,
-            description,
+            companySize,
+            registrationNumber: registrationNumber || undefined,
+            websiteUrl: websiteUrl || undefined,
+            description: description || undefined,
           });
 
     setLoading(false);
@@ -74,12 +100,12 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-zinc-50">
       <Navbar />
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-          <div className="grid grid-cols-2 border-b border-slate-200">
+        <div className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm">
+          <div className="grid grid-cols-2 border-b border-zinc-200">
             <button
               type="button"
               onClick={() => {
@@ -88,8 +114,8 @@ export function RegisterPage() {
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
                 role === "intern"
-                  ? "border-sky-600 text-sky-600"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
+                  ? "border-teal-700 text-teal-700"
+                  : "border-transparent text-zinc-500 hover:text-zinc-700"
               }`}
             >
               <GraduationCap className="h-4 w-4" />
@@ -103,8 +129,8 @@ export function RegisterPage() {
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
                 role === "partner"
-                  ? "border-sky-600 text-sky-600"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
+                  ? "border-teal-700 text-teal-700"
+                  : "border-transparent text-zinc-500 hover:text-zinc-700"
               }`}
             >
               <Building2 className="h-4 w-4" />
@@ -112,36 +138,102 @@ export function RegisterPage() {
             </button>
           </div>
 
-          <h1 className="mt-5 text-xl font-extrabold text-slate-900">
-            {role === "intern"
-              ? "Create your Intern account"
-              : "Register your Partner account"}
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            {role === "intern"
-              ? "Apply to verified virtual internships for free."
-              : "New partners require Admin approval before posting internships."}
-          </p>
+          <div className="mt-5 flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold text-zinc-900">
+                {role === "intern"
+                  ? "Global Intern Registration"
+                  : "Global Partner Registration"}
+              </h1>
+              <p className="mt-1 text-xs text-zinc-500">
+                {role === "intern"
+                  ? "Join international virtual internships from anywhere in the world."
+                  : "Register your organization. New partners require Admin approval before posting."}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
+              <Globe className="h-3.5 w-3.5" /> International
+            </span>
+          </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {role === "intern" ? (
               <>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Aisha Patel"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-                  />
-                </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="e.g. Aisha Patel"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Country *
+                    </label>
+                    <select
+                      required
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      City
+                    </label>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. Bengaluru / London"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Phone / WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Time Zone
+                    </label>
+                    <input
+                      type="text"
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      placeholder="Asia/Kolkata"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
                       University / College *
                     </label>
                     <input
@@ -150,11 +242,11 @@ export function RegisterPage() {
                       value={university}
                       onChange={(e) => setUniversity(e.target.value)}
                       placeholder="e.g. Anna University"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-zinc-700">
                       Degree / Year
                     </label>
                     <input
@@ -162,12 +254,13 @@ export function RegisterPage() {
                       value={degreeProgram}
                       onChange={(e) => setDegreeProgram(e.target.value)}
                       placeholder="B.Tech CS — Year 3"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     Key Skills (comma-separated)
                   </label>
                   <input
@@ -175,15 +268,42 @@ export function RegisterPage() {
                     value={skillsText}
                     onChange={(e) => setSkillsText(e.target.value)}
                     placeholder="React, Python, SQL"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      GitHub URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={githubUrl}
+                      onChange={(e) => setGithubUrl(e.target.value)}
+                      placeholder="https://github.com/username"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      LinkedIn URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={linkedinUrl}
+                      onChange={(e) => setLinkedinUrl(e.target.value)}
+                      placeholder="https://linkedin.com/in/username"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </>
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-zinc-700">
                       Partner / Organization Name *
                     </label>
                     <input
@@ -192,11 +312,11 @@ export function RegisterPage() {
                       value={partnerName}
                       onChange={(e) => setPartnerName(e.target.value)}
                       placeholder="e.g. CloudSpark Labs"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-zinc-700">
                       Contact Person *
                     </label>
                     <input
@@ -205,13 +325,58 @@ export function RegisterPage() {
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="e.g. Priya Sharma"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Country *
+                    </label>
+                    <select
+                      required
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      City / HQ
+                    </label>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. Singapore / Austin"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Business Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+1 415 555 0199"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
                       Industry / Sector *
                     </label>
                     <input
@@ -220,40 +385,70 @@ export function RegisterPage() {
                       value={sector}
                       onChange={(e) => setSector(e.target.value)}
                       placeholder="FinTech, EdTech, AI..."
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Website
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Company Size
+                    </label>
+                    <select
+                      value={companySize}
+                      onChange={(e) => setCompanySize(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    >
+                      {COMPANY_SIZES.map((sz) => (
+                        <option key={sz} value={sz}>
+                          {sz}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Reg. / Tax ID (Optional)
                     </label>
                     <input
-                      type="url"
-                      value={websiteUrl}
-                      onChange={(e) => setWebsiteUrl(e.target.value)}
-                      placeholder="https://partner.com"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      type="text"
+                      value={registrationNumber}
+                      onChange={(e) => setRegistrationNumber(e.target.value)}
+                      placeholder="CIN / EIN / VAT"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Short Description
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Official Website
+                  </label>
+                  <input
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    placeholder="https://partner.com"
+                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Organization Description
                   </label>
                   <textarea
                     rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Briefly describe what your organization builds..."
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                    placeholder="Briefly describe what your organization builds and what virtual cohorts you host..."
+                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                   />
                 </div>
               </>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 border-t border-zinc-100 pt-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   Email *
                 </label>
                 <input
@@ -262,11 +457,11 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   Password *
                 </label>
                 <input
@@ -276,34 +471,37 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 6 characters"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
+              <AlertBanner
+                alert={{
+                  variant: "danger",
+                  title: "Registration Error",
+                  message: error,
+                }}
+              />
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-sky-600 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-sky-700 disabled:opacity-60"
+              className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-60"
             >
               {loading
                 ? "Creating account..."
                 : role === "intern"
-                  ? "Sign up as Intern"
-                  : "Register Partner (Pending Approval)"}
+                  ? "Sign up as Global Intern"
+                  : "Register Partner (Pending Admin Approval)"}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-slate-600">
+          <p className="mt-5 text-center text-xs text-zinc-600">
             Already registered?{" "}
-            <Link to="/login" className="font-bold text-sky-600 hover:underline">
+            <Link to="/login" className="font-bold text-teal-700 hover:underline">
               Login
             </Link>
           </p>

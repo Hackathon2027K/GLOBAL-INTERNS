@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const supabase = getSupabaseAdmin(event);
   const { data, error } = await supabase
     .from("internships")
-    .select("*, partners ( id, partner_name, sector )")
+    .select("*, partners ( id, partner_name, sector, approval_status )")
     .eq("id", id)
     .maybeSingle();
 
@@ -24,5 +24,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const partner = Array.isArray(data.partners) ? data.partners[0] : data.partners;
-  return ok(mapInternshipRow(data, partner));
+  const mapped = mapInternshipRow(data, partner);
+
+  if (
+    mapped.status !== "open" ||
+    mapped.approvalStatus !== "approved" ||
+    (partner && partner.approval_status !== "approved")
+  ) {
+    return fail(event, 404, "Internship opportunity is not currently open.");
+  }
+
+  return ok(mapped);
 });

@@ -1,11 +1,45 @@
 const ACCENT_PALETTE = [
-  "bg-sky-100 text-sky-700",
+  "bg-teal-100 text-teal-800",
   "bg-emerald-100 text-emerald-700",
-  "bg-indigo-100 text-indigo-700",
   "bg-amber-100 text-amber-800",
-  "bg-rose-100 text-rose-700",
-  "bg-violet-100 text-violet-700",
+  "bg-zinc-200 text-zinc-800",
+  "bg-cyan-100 text-cyan-800",
 ];
+
+export const REJECTED_MARKER_PREFIX = "__GI_REJECTED__:";
+
+export function isMissingSchemaColumnError(
+  err?: { message?: string; code?: string } | null
+): boolean {
+  if (!err?.message) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    err.code === "PGRST204" ||
+    err.code === "42703" ||
+    msg.includes("schema cache") ||
+    msg.includes("does not exist")
+  );
+}
+
+export function isMissingApprovalColumnError(
+  err?: { message?: string; code?: string } | null
+): boolean {
+  if (!err?.message) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    msg.includes("approval_status") ||
+    msg.includes("rejection_reason") ||
+    msg.includes("reviewed_by") ||
+    msg.includes("reviewed_at")
+  );
+}
+
+export function stripInternalDeliverables(items: unknown): string[] {
+  if (!Array.isArray(items)) return [];
+  return (items as unknown[])
+    .map((x) => String(x))
+    .filter((s) => !s.startsWith("__GI_"));
+}
 
 export function makeInitials(name: string): string {
   return (
@@ -39,7 +73,12 @@ export function mapPartnerRow(row: Record<string, unknown>) {
     partnerName,
     contactName: String(row.contact_name ?? ""),
     email: String(row.email ?? ""),
+    country: (row.country as string | null) ?? undefined,
+    city: (row.city as string | null) ?? undefined,
+    phone: (row.phone as string | null) ?? undefined,
     sector: String(row.sector ?? ""),
+    companySize: (row.company_size as string | null) ?? undefined,
+    registrationNumber: (row.registration_number as string | null) ?? undefined,
     websiteUrl: (row.website_url as string | null) ?? undefined,
     description: (row.description as string | null) ?? undefined,
     initials: makeInitials(partnerName),
@@ -48,6 +87,9 @@ export function mapPartnerRow(row: Record<string, unknown>) {
     rejectionReason: (row.rejection_reason as string | null) ?? undefined,
     reviewedBy: (row.reviewed_by as string | null) ?? undefined,
     reviewedAt: row.reviewed_at ? toDateOnly(String(row.reviewed_at)) : undefined,
+    subscriptionPlan: String(row.subscription_plan ?? "free"),
+    subscriptionStatus: String(row.subscription_status ?? "active"),
+    subscriptionPostLimit: Number(row.subscription_post_limit ?? 5),
     createdAt: toDateOnly(row.created_at as string | null),
   };
 }
@@ -60,10 +102,18 @@ export function mapInternRow(
     id: String(row.id ?? ""),
     fullName: String(row.full_name ?? ""),
     email: String(row.email ?? ""),
+    country: (row.country as string | null) ?? undefined,
+    city: (row.city as string | null) ?? undefined,
+    phone: (row.phone as string | null) ?? undefined,
+    timezone: (row.timezone as string | null) ?? undefined,
     university: String(row.university ?? ""),
     degreeProgram: (row.degree_program as string | null) ?? undefined,
     skills: Array.isArray(row.skills) ? (row.skills as string[]) : [],
     githubUrl: (row.github_url as string | null) ?? undefined,
+    portfolioUrl: (row.portfolio_url as string | null) ?? undefined,
+    linkedinUrl: (row.linkedin_url as string | null) ?? undefined,
+    resumePath: (row.resume_path as string | null) ?? undefined,
+    resumeUrl: (row.resume_url as string | null) ?? undefined,
     createdAt: toDateOnly(row.created_at as string | null),
     ...(extras ?? {}),
   };
@@ -76,6 +126,39 @@ export function mapInternshipRow(
 ) {
   const partnerId = String(row.partner_id ?? "");
   const partnerName = String(partner?.partner_name ?? "Partner");
+  const rawDeliverables = Array.isArray(row.deliverables)
+    ? (row.deliverables as unknown[]).map((x) => String(x))
+    : [];
+  const rejectedMarker = rawDeliverables.find((s) =>
+    s.startsWith(REJECTED_MARKER_PREFIX)
+  );
+  const cleanDeliverables = rawDeliverables.filter(
+    (s) => !s.startsWith("__GI_")
+  );
+
+  const hasNativeApproval =
+    "approval_status" in row && row.approval_status !== undefined && row.approval_status !== null;
+
+  let approvalStatus = "pending";
+  let rejectionReason: string | undefined;
+  let effectiveStatus = String(row.status ?? "open");
+
+  if (hasNativeApproval) {
+    approvalStatus = String(row.approval_status);
+    rejectionReason = (row.rejection_reason as string | null) ?? undefined;
+  } else if (rejectedMarker) {
+    approvalStatus = "rejected";
+    rejectionReason =
+      rejectedMarker.slice(REJECTED_MARKER_PREFIX.length).trim() ||
+      "Post did not meet platform guidelines.";
+    effectiveStatus = "closed";
+  } else if (effectiveStatus === "closed") {
+    approvalStatus = "pending";
+    effectiveStatus = "open";
+  } else {
+    approvalStatus = "approved";
+  }
+
   return {
     id: String(row.id ?? ""),
     partnerId,
@@ -89,13 +172,14 @@ export function mapInternshipRow(
     skills: Array.isArray(row.skills) ? (row.skills as string[]) : [],
     eligibility: String(row.eligibility ?? ""),
     description: String(row.description ?? ""),
-    deliverables: Array.isArray(row.deliverables)
-      ? (row.deliverables as string[])
-      : [],
+    deliverables: cleanDeliverables,
     terms: Array.isArray(row.terms) ? (row.terms as string[]) : [],
     spotsAvailable: Number(row.spots_available ?? 5),
     deadline: toDateOnly(row.deadline as string | null),
-    status: String(row.status ?? "open"),
+    status: effectiveStatus,
+    approvalStatus,
+    rejectionReason,
+    reviewedAt: row.reviewed_at ? toDateOnly(String(row.reviewed_at)) : undefined,
     createdAt: toDateOnly(row.created_at as string | null),
     ...(applicantsCount !== undefined ? { applicantsCount } : {}),
   };
@@ -147,4 +231,3 @@ export function mapApplicationRow(
       : {}),
   };
 }
-

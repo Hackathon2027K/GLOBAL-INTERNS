@@ -31,12 +31,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-zinc-50">
       <Navbar />
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-          <div className="grid grid-cols-2 border-b border-slate-200">
+        <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm">
+          <div className="grid grid-cols-2 border-b border-zinc-200">
             <button
               type="button"
               onClick={() => {
@@ -45,8 +45,8 @@ export function LoginPage() {
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
                 role === "intern"
-                  ? "border-sky-600 text-sky-600"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
+                  ? "border-teal-700 text-teal-700"
+                  : "border-transparent text-zinc-500 hover:text-zinc-700"
               }`}
             >
               <GraduationCap className="h-4 w-4" />
@@ -60,8 +60,8 @@ export function LoginPage() {
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
                 role === "partner"
-                  ? "border-sky-600 text-sky-600"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
+                  ? "border-teal-700 text-teal-700"
+                  : "border-transparent text-zinc-500 hover:text-zinc-700"
               }`}
             >
               <Building2 className="h-4 w-4" />
@@ -69,16 +69,16 @@ export function LoginPage() {
             </button>
           </div>
 
-          <h1 className="mt-5 text-xl font-extrabold text-slate-900">
+          <h1 className="mt-5 text-xl font-extrabold text-zinc-900">
             {role === "intern" ? "Intern Login" : "Partner Login"}
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-zinc-500">
             Sign in with your {role} credentials.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-zinc-700">
                 Email
               </label>
               <input
@@ -91,12 +91,12 @@ export function LoginPage() {
                     ? "intern@globalinterns.com"
                     : "partner@novapay.com"
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-zinc-700">
                 Password
               </label>
               <input
@@ -105,7 +105,7 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Must be at least 6 characters"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
               />
             </div>
 
@@ -119,17 +119,17 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-sky-600 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-sky-700 disabled:opacity-60"
+              className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-60"
             >
               {loading ? "Signing in..." : "Login"}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-slate-600">
+          <p className="mt-5 text-center text-xs text-zinc-600">
             New to Global Interns?{" "}
             <Link
               to={`/register?role=${role}`}
-              className="font-bold text-sky-600 hover:underline"
+              className="font-bold text-teal-700 hover:underline"
             >
               Register ({role === "intern" ? "Intern" : "Partner"})
             </Link>

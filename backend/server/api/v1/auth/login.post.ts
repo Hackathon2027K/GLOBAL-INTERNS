@@ -40,6 +40,7 @@ export default defineEventHandler(async (event) => {
   });
 
   if (error || !data.user || !data.session) {
+    console.warn("[auth/login] signInWithPassword failed:", error?.message);
     return fail(event, 401, INVALID_CREDENTIALS);
   }
 
@@ -47,12 +48,18 @@ export default defineEventHandler(async (event) => {
   // return the generic "Invalid email or password" message.
   const actualRole = data.user.app_metadata?.role as UserRole | undefined;
   if (actualRole !== expectedRole) {
+    console.warn(
+      `[auth/login] role mismatch for ${email}: expected=${expectedRole}, actual=${String(actualRole)}`
+    );
     return fail(event, 401, INVALID_CREDENTIALS);
   }
 
   const supabase = getSupabaseAdmin(event);
   const profile = await loadUserProfile(supabase, data.user.id, expectedRole);
   if (!profile) {
+    console.warn(
+      `[auth/login] profile row missing in table for role=${expectedRole}, userId=${data.user.id}`
+    );
     return fail(event, 401, INVALID_CREDENTIALS);
   }
 

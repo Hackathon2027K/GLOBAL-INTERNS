@@ -32,6 +32,13 @@ export default defineEventHandler(async (event) => {
   if (!app) {
     return fail(event, 404, "Application not found for this partner.");
   }
+  if (app.status === "enrolled" || app.status === "completed") {
+    return fail(
+      event,
+      400,
+      "Cannot modify decision after the intern has already enrolled or completed."
+    );
+  }
 
   const { data: updated, error: updateError } = await supabase
     .from("applications")

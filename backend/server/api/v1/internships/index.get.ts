@@ -20,13 +20,21 @@ export default defineEventHandler(async (event) => {
   }
 
   const items = (data ?? [])
-    .filter((row) => {
+    .map((row) => {
       const partner = Array.isArray(row.partners)
         ? row.partners[0]
         : row.partners;
-      if (partner && partner.approval_status !== "approved") return false;
+      return {
+        partnerApproved: !partner || partner.approval_status === "approved",
+        mapped: mapInternshipRow(row, partner),
+      };
+    })
+    .filter(({ partnerApproved, mapped }) => {
+      if (!partnerApproved) return false;
+      if (mapped.status !== "open" || mapped.approvalStatus !== "approved") {
+        return false;
+      }
 
-      const mapped = mapInternshipRow(row, partner);
       const matchesQuery =
         !q ||
         mapped.title.toLowerCase().includes(q) ||
@@ -41,12 +49,7 @@ export default defineEventHandler(async (event) => {
 
       return matchesQuery && matchesSkill;
     })
-    .map((row) => {
-      const partner = Array.isArray(row.partners)
-        ? row.partners[0]
-        : row.partners;
-      return mapInternshipRow(row, partner);
-    });
+    .map(({ mapped }) => mapped);
 
   return ok(items);
 });

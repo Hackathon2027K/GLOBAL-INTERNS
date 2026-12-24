@@ -1,7 +1,8 @@
 -- Global Interns — PostgreSQL Schema for Supabase
 -- Separate role tables: interns, partners, admins
 -- Core workflow tables: internships, applications, performance_reviews
--- (Weekly milestones deferred to next phase; no payments or international travel recognition)
+-- Includes international registration fields (country, city, phone, timezone)
+-- and subscription-ready columns on partners for future billing integration.
 
 create extension if not exists "pgcrypto";
 
@@ -12,13 +13,29 @@ create table if not exists public.interns (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null unique,
+  country text not null default 'India',
+  city text,
+  phone text,
+  timezone text,
   university text not null,
   degree_program text,
   skills text[] not null default '{}',
   github_url text,
   portfolio_url text,
+  linkedin_url text,
+  resume_path text,
+  resume_url text,
   created_at timestamptz not null default now()
 );
+
+alter table public.interns
+  add column if not exists country text not null default 'India',
+  add column if not exists city text,
+  add column if not exists phone text,
+  add column if not exists timezone text,
+  add column if not exists linkedin_url text,
+  add column if not exists resume_path text,
+  add column if not exists resume_url text;
 
 -- ============================================================================
 -- 2. ADMINS (Admin accounts — seeded/created by DB admin only; app_metadata.role = 'admin')
@@ -27,9 +44,10 @@ create table if not exists public.admins (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null unique,
-  department text default 'Platform Operations',
   created_at timestamptz not null default now()
 );
+
+alter table public.admins drop column if exists department;
 
 -- ============================================================================
 -- 3. PARTNERS (Partner accounts — 1:1 with auth.users where app_metadata.role = 'partner')
@@ -39,15 +57,34 @@ create table if not exists public.partners (
   partner_name text not null,
   contact_name text not null,
   email text not null unique,
+  country text not null default 'India',
+  city text,
+  phone text,
   sector text not null,
+  company_size text,
+  registration_number text,
   website_url text,
   description text,
   approval_status text not null check (approval_status in ('pending', 'approved', 'rejected')) default 'pending',
   rejection_reason text,
   reviewed_by uuid references public.admins(id) on delete set null,
   reviewed_at timestamptz,
+  -- Future subscription architecture columns (no billing active in current version)
+  subscription_plan text not null check (subscription_plan in ('free', 'starter', 'growth', 'enterprise')) default 'free',
+  subscription_status text not null check (subscription_status in ('active', 'trialing', 'past_due', 'canceled')) default 'active',
+  subscription_post_limit integer not null default 5,
   created_at timestamptz not null default now()
 );
+
+alter table public.partners
+  add column if not exists country text not null default 'India',
+  add column if not exists city text,
+  add column if not exists phone text,
+  add column if not exists company_size text,
+  add column if not exists registration_number text,
+  add column if not exists subscription_plan text not null default 'free' check (subscription_plan in ('free', 'starter', 'growth', 'enterprise')),
+  add column if not exists subscription_status text not null default 'active' check (subscription_status in ('active', 'trialing', 'past_due', 'canceled')),
+  add column if not exists subscription_post_limit integer not null default 5;
 
 -- ============================================================================
 -- 4. INTERNSHIPS (Virtual internship posts created by Approved Partners)
@@ -66,8 +103,18 @@ create table if not exists public.internships (
   spots_available integer not null default 5,
   deadline date not null,
   status text not null check (status in ('open', 'closed')) default 'open',
+  approval_status text not null check (approval_status in ('pending', 'approved', 'rejected')) default 'pending',
+  rejection_reason text,
+  reviewed_by uuid references public.admins(id) on delete set null,
+  reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+alter table public.internships
+  add column if not exists approval_status text not null default 'pending' check (approval_status in ('pending', 'approved', 'rejected')),
+  add column if not exists rejection_reason text,
+  add column if not exists reviewed_by uuid references public.admins(id) on delete set null,
+  add column if not exists reviewed_at timestamptz;
 
 -- ============================================================================
 -- 5. APPLICATIONS (Interns applying to Internships)
@@ -106,9 +153,12 @@ create table if not exists public.performance_reviews (
 -- ============================================================================
 -- INDEXES (Fast lookups for 1,000+ users, posts, and applications)
 -- ============================================================================
+create index if not exists idx_interns_country on public.interns(country);
+create index if not exists idx_partners_country on public.partners(country);
 create index if not exists idx_partners_approval_status on public.partners(approval_status);
 create index if not exists idx_internships_partner_id on public.internships(partner_id);
 create index if not exists idx_internships_status on public.internships(status);
+create index if not exists idx_internships_approval_status on public.internships(approval_status);
 create index if not exists idx_applications_internship_id on public.applications(internship_id);
 create index if not exists idx_applications_intern_id on public.applications(intern_id);
 create index if not exists idx_applications_status on public.applications(status);
@@ -123,24 +173,42 @@ alter table public.internships enable row level security;
 alter table public.applications enable row level security;
 alter table public.performance_reviews enable row level security;
 
--- Interns can read/update their own profile
+drop policy if exists "interns_select_own" on public.interns;
 create policy "interns_select_own" on public.interns
   for select using (auth.uid() = id);
+drop policy if exists "interns_update_own" on public.interns;
 create policy "interns_update_own" on public.interns
   for update using (auth.uid() = id);
 
--- Partners can read/update their own profile
+drop policy if exists "partners_select_own" on public.partners;
 create policy "partners_select_own" on public.partners
   for select using (auth.uid() = id);
+drop policy if exists "partners_update_own" on public.partners;
 create policy "partners_update_own" on public.partners
   for update using (auth.uid() = id);
 
--- Public can view open internships from approved partners
+drop policy if exists "internships_public_read_open" on public.internships;
 create policy "internships_public_read_open" on public.internships
-  for select using (status = 'open');
+  for select using (status = 'open' and approval_status = 'approved');
 
--- Interns can read/insert their own applications
+drop policy if exists "applications_intern_select_own" on public.applications;
 create policy "applications_intern_select_own" on public.applications
   for select using (auth.uid() = intern_id);
+drop policy if exists "applications_intern_insert_own" on public.applications;
 create policy "applications_intern_insert_own" on public.applications
   for insert with check (auth.uid() = intern_id);
+
+-- ============================================================================
+-- TABLE GRANTS (Required for Supabase service_role / sb_secret_* keys)
+-- ============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select on public.internships to anon, authenticated;
+grant select, insert, update on public.interns to authenticated;
+grant select, insert, update on public.partners to authenticated;
+grant select, insert, update on public.applications to authenticated;
+grant select on public.performance_reviews to authenticated;
+
+-- Reload PostgREST schema cache immediately
+notify pgrst, 'reload schema';

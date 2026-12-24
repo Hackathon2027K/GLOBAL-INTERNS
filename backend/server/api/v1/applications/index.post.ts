@@ -1,5 +1,5 @@
 import { defineEventHandler, readBody } from "h3";
-import { mapApplicationRow } from "../../../utils/mappers";
+import { mapApplicationRow, mapInternshipRow } from "../../../utils/mappers";
 import { fail, ok } from "../../../utils/response";
 import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
@@ -26,15 +26,34 @@ export default defineEventHandler(async (event) => {
 
   const { data: internship, error: intError } = await supabase
     .from("internships")
-    .select("id, title, duration, partner_id, status, partners ( id, partner_name )")
+    .select(
+      "*, partners ( id, partner_name, sector, approval_status )"
+    )
     .eq("id", body.internshipId)
     .maybeSingle();
 
   if (intError) {
     return fail(event, 500, intError.message);
   }
-  if (!internship || internship.status !== "open") {
+  if (!internship) {
     return fail(event, 404, "Open internship not found.");
+  }
+
+  const partnerCheck = Array.isArray(internship.partners)
+    ? internship.partners[0]
+    : internship.partners;
+  const mappedInt = mapInternshipRow(internship, partnerCheck);
+
+  if (
+    mappedInt.status !== "open" ||
+    mappedInt.approvalStatus !== "approved" ||
+    (partnerCheck && partnerCheck.approval_status !== "approved")
+  ) {
+    return fail(
+      event,
+      400,
+      "This internship post is not currently open for applications."
+    );
   }
 
   const { data: existing } = await supabase

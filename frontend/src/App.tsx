@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
@@ -51,6 +51,12 @@ export function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* Role shortcut redirects & fallback */}
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/intern" element={<Navigate to="/intern/dashboard" replace />} />
+          <Route path="/partner" element={<Navigate to="/partner/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

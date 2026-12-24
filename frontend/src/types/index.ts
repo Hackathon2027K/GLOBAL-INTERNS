@@ -7,6 +7,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   approvalStatus?: ApprovalStatus;
+  rejectionReason?: string;
   university?: string;
 }
 
@@ -14,13 +15,29 @@ export interface InternRecord {
   id: string;
   fullName: string;
   email: string;
+  country?: string;
+  city?: string;
+  phone?: string;
+  timezone?: string;
   university: string;
   degreeProgram?: string;
   skills: string[];
   githubUrl?: string;
+  portfolioUrl?: string;
+  linkedinUrl?: string;
+  resumePath?: string;
+  resumeUrl?: string;
   createdAt: string;
   applicationsCount?: number;
   enrolledCount?: number;
+}
+
+export interface PartnerSubscriptionInfo {
+  plan: "free" | "starter" | "growth" | "enterprise" | string;
+  status: "active" | "trialing" | "past_due" | "canceled" | string;
+  postLimit: number;
+  postsUsed: number;
+  billingEnabled: boolean;
 }
 
 export interface PartnerAccount {
@@ -28,7 +45,12 @@ export interface PartnerAccount {
   partnerName: string;
   contactName: string;
   email: string;
+  country?: string;
+  city?: string;
+  phone?: string;
   sector: string;
+  companySize?: string;
+  registrationNumber?: string;
   websiteUrl?: string;
   description?: string;
   initials: string;
@@ -37,6 +59,10 @@ export interface PartnerAccount {
   rejectionReason?: string;
   reviewedBy?: string;
   reviewedAt?: string;
+  subscriptionPlan?: string;
+  subscriptionStatus?: string;
+  subscriptionPostLimit?: number;
+  subscription?: PartnerSubscriptionInfo;
   createdAt: string;
 }
 
@@ -58,6 +84,9 @@ export interface Internship {
   spotsAvailable: number;
   deadline: string;
   status: "open" | "closed";
+  approvalStatus?: ApprovalStatus;
+  rejectionReason?: string;
+  reviewedAt?: string;
   createdAt?: string;
   applicantsCount?: number;
 }
@@ -100,6 +129,12 @@ export interface Application {
   review?: PerformanceReview | null;
 }
 
+export interface AdminReviewRecord extends PerformanceReview {
+  internName: string;
+  internshipTitle: string;
+  partnerName: string;
+}
+
 export interface AdminOverview {
   counts: {
     interns: number;
@@ -108,11 +143,16 @@ export interface AdminOverview {
     pendingPartners: number;
     rejectedPartners: number;
     activeInternships: number;
+    pendingInternships: number;
     completedInternships: number;
+    totalApplications: number;
+    totalReviews: number;
   };
   partners: PartnerAccount[];
   internships: Internship[];
   interns: InternRecord[];
+  applications: Application[];
+  reviews: AdminReviewRecord[];
 }
 
 export interface ApiResponse<T> {

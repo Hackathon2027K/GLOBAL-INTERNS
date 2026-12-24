@@ -10,6 +10,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   approvalStatus?: ApprovalStatus;
+  rejectionReason?: string;
   university?: string;
 }
 
@@ -86,7 +87,7 @@ export async function loadUserProfile(
   if (role === "partner") {
     const { data, error } = await supabase
       .from("partners")
-      .select("id, partner_name, email, approval_status")
+      .select("id, partner_name, email, approval_status, rejection_reason")
       .eq("id", id)
       .maybeSingle();
 
@@ -97,6 +98,7 @@ export async function loadUserProfile(
       name: data.partner_name,
       role: "partner",
       approvalStatus: data.approval_status as ApprovalStatus,
+      rejectionReason: (data.rejection_reason as string | null) ?? undefined,
     };
   }
 

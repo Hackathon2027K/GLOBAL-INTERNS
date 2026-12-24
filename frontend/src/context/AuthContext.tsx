@@ -1,6 +1,8 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -18,6 +20,7 @@ interface AuthContextValue {
   register: (
     payload: Parameters<typeof api.register>[0]
   ) => Promise<{ ok: boolean; error?: string; user?: AuthUser }>;
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
@@ -38,6 +41,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(nextToken);
     setUser(nextUser);
   }
+
+  const refreshUser = useCallback(async () => {
+    if (!localStorage.getItem("gi_token")) return;
+    const res = await api.me();
+    if (res.success && res.data) {
+      localStorage.setItem("gi_user", JSON.stringify(res.data));
+      setUser(res.data);
+    }
+  }, []);
+
+  // Automatically sync live profile & approvalStatus from Supabase on page load / hard refresh
+  useEffect(() => {
+    if (token) {
+      void refreshUser();
+    }
+  }, [token, refreshUser]);
 
   async function login(
     email: string,
@@ -69,7 +88,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, login, register, refreshUser, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     .select(
       `
       *,
-      internships ( id, title, duration, partner_id, partners ( id, partner_name ) ),
+      internships ( id, title, duration, partner_id, spots_available, status, partners ( id, partner_name ) ),
       interns ( id, full_name, email )
     `
     )
@@ -35,6 +35,39 @@ export default defineEventHandler(async (event) => {
     );
   }
 
+  const internship = Array.isArray(app.internships)
+    ? app.internships[0]
+    : app.internships;
+
+  if (!internship) {
+    return fail(event, 404, "Associated internship not found.");
+  }
+
+  const currentSpots = Number(internship.spots_available ?? 0);
+  if (currentSpots <= 0) {
+    return fail(
+      event,
+      409,
+      "All virtual spots for this internship have already been filled."
+    );
+  }
+
+  const nextSpots = Math.max(0, currentSpots - 1);
+  const nextPostStatus = nextSpots === 0 ? "closed" : internship.status;
+
+  // Decrement spots_available and auto-close post if spots reach 0
+  const { error: spotErr } = await supabase
+    .from("internships")
+    .update({
+      spots_available: nextSpots,
+      status: nextPostStatus,
+    })
+    .eq("id", internship.id);
+
+  if (spotErr) {
+    return fail(event, 500, spotErr.message);
+  }
+
   const { data: updated, error: updateError } = await supabase
     .from("applications")
     .update({
@@ -50,9 +83,6 @@ export default defineEventHandler(async (event) => {
     return fail(event, 500, updateError.message);
   }
 
-  const internship = Array.isArray(app.internships)
-    ? app.internships[0]
-    : app.internships;
   const partner =
     internship && "partners" in internship
       ? Array.isArray(internship.partners)
@@ -61,5 +91,9 @@ export default defineEventHandler(async (event) => {
       : null;
   const intern = Array.isArray(app.interns) ? app.interns[0] : app.interns;
 
-  return ok(mapApplicationRow(updated, { internship, partner, intern }));
+  return ok({
+    ...mapApplicationRow(updated, { internship, partner, intern }),
+    remainingSpots: nextSpots,
+    internshipClosed: nextSpots === 0,
+  });
 });

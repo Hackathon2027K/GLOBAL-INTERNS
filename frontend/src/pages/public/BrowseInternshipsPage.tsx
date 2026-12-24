@@ -4,6 +4,7 @@ import { Filter, RotateCcw, Search } from "lucide-react";
 import { InternshipCard } from "../../components/internships/InternshipCard";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
+import { AlertBanner } from "../../components/ui/AlertBanner";
 import { api } from "../../services/api";
 import type { Internship } from "../../types";
 
@@ -15,13 +16,19 @@ export function BrowseInternshipsPage() {
   const [skill, setSkill] = useState("All");
   const [internships, setInternships] = useState<Internship[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     api.listInternships(query, skill).then((res) => {
       if (!active) return;
-      if (res.success && res.data) setInternships(res.data);
+      if (res.success && res.data) {
+        setInternships(res.data);
+      } else if (res.error) {
+        setError(res.error);
+      }
       setLoading(false);
     });
     return () => {
@@ -30,25 +37,25 @@ export function BrowseInternshipsPage() {
   }, [query, skill]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-zinc-50">
       <Navbar />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-zinc-900">
             Virtual Internships ({internships.length})
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-zinc-600">
             Work from home opportunities from Admin-approved partners.
           </p>
         </div>
 
         {/* Internshala-style Sidebar Filter + Listings */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <aside className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <aside className="h-fit rounded-xl border border-zinc-200 bg-white p-5 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <Filter className="h-4 w-4 text-sky-600" />
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-zinc-900">
+                <Filter className="h-4 w-4 text-teal-700" />
                 Filters
               </span>
               <button
@@ -57,7 +64,7 @@ export function BrowseInternshipsPage() {
                   setQuery("");
                   setSkill("All");
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
                 Clear all
@@ -65,23 +72,23 @@ export function BrowseInternshipsPage() {
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold text-slate-700">
-                Search Profile / Company
+              <label className="block text-xs font-semibold text-zinc-700">
+                Search Profile / Partner
               </label>
               <div className="relative mt-1.5">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="e.g. Frontend, NovaPay"
-                  className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-xs focus:border-sky-500 focus:outline-none"
+                  className="w-full rounded-lg border border-zinc-300 py-2 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="mt-5">
-              <p className="text-xs font-semibold text-slate-700">Skill</p>
+              <p className="text-xs font-semibold text-zinc-700">Skill</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {SKILLS.map((s) => (
                   <button
@@ -90,8 +97,8 @@ export function BrowseInternshipsPage() {
                     onClick={() => setSkill(s)}
                     className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
                       skill === s
-                        ? "border-sky-600 bg-sky-600 text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-400"
+                        ? "border-teal-700 bg-teal-700 text-white"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-teal-500"
                     }`}
                   >
                     {s}
@@ -102,17 +109,27 @@ export function BrowseInternshipsPage() {
           </aside>
 
           <div className="lg:col-span-3">
+            {error && (
+              <AlertBanner
+                className="mb-4"
+                alert={{
+                  variant: "danger",
+                  title: "Failed to load internships",
+                  message: error,
+                }}
+              />
+            )}
             {loading ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((n) => (
                   <div
                     key={n}
-                    className="h-56 animate-pulse rounded-xl border border-slate-200 bg-white"
+                    className="h-56 animate-pulse rounded-xl border border-zinc-200 bg-white"
                   />
                 ))}
               </div>
             ) : internships.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+              <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-600">
                 No internships match your filters.
               </div>
             ) : (
