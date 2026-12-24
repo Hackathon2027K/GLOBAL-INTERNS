@@ -1,16 +1,21 @@
 import { defineEventHandler, readBody } from "h3";
 import { fail, ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { resolveStoreUser, type UserRole } from "../../../utils/supabase";
+import {
+  createEphemeralSupabaseClient,
+  getSupabaseAdmin,
+  loadUserProfile,
+  type UserRole,
+} from "../../../utils/supabase";
 
 const INVALID_CREDENTIALS = "Invalid email or password";
 
 export default defineEventHandler(async (event) => {
-  const body = (await readBody<{
-    email?: string;
-    password?: string;
-    expectedRole?: UserRole;
-  }>(event)) ?? {};
+  const body =
+    (await readBody<{
+      email?: string;
+      password?: string;
+      expectedRole?: UserRole;
+    }>(event)) ?? {};
 
   const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
@@ -20,45 +25,39 @@ export default defineEventHandler(async (event) => {
     return fail(event, 400, "Email, password, and role are required.");
   }
 
-  const store = getStore();
-
-  // Strictly check ONLY the table matching expectedRole.
-  // If an Admin tries to log in as a Student (or vice versa), it returns "Invalid email or password".
-  if (expectedRole === "student") {
-    const student = store.students.find(
-      (s) => s.email.toLowerCase() === email && s.password === password
-    );
-    if (!student) {
-      return fail(event, 401, INVALID_CREDENTIALS);
-    }
-    const token = `tok-student-${student.id}-${Date.now()}`;
-    store.tokens[token] = { id: student.id, role: "student" };
-    return ok({ token, user: resolveStoreUser(student.id, "student") });
+  if (
+    expectedRole !== "intern" &&
+    expectedRole !== "partner" &&
+    expectedRole !== "admin"
+  ) {
+    return fail(event, 401, INVALID_CREDENTIALS);
   }
 
-  if (expectedRole === "company") {
-    const company = store.companies.find(
-      (c) => c.email.toLowerCase() === email && c.password === password
-    );
-    if (!company) {
-      return fail(event, 401, INVALID_CREDENTIALS);
-    }
-    const token = `tok-company-${company.id}-${Date.now()}`;
-    store.tokens[token] = { id: company.id, role: "company" };
-    return ok({ token, user: resolveStoreUser(company.id, "company") });
+  const authClient = createEphemeralSupabaseClient(event);
+  const { data, error } = await authClient.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error || !data.user || !data.session) {
+    return fail(event, 401, INVALID_CREDENTIALS);
   }
 
-  if (expectedRole === "admin") {
-    const admin = store.admins.find(
-      (a) => a.email.toLowerCase() === email && a.password === password
-    );
-    if (!admin) {
-      return fail(event, 401, INVALID_CREDENTIALS);
-    }
-    const token = `tok-admin-${admin.id}-${Date.now()}`;
-    store.tokens[token] = { id: admin.id, role: "admin" };
-    return ok({ token, user: resolveStoreUser(admin.id, "admin") });
+  // Strict role check: if an Admin tries to log in on Intern/Partner login (or vice versa),
+  // return the generic "Invalid email or password" message.
+  const actualRole = data.user.app_metadata?.role as UserRole | undefined;
+  if (actualRole !== expectedRole) {
+    return fail(event, 401, INVALID_CREDENTIALS);
   }
 
-  return fail(event, 401, INVALID_CREDENTIALS);
+  const supabase = getSupabaseAdmin(event);
+  const profile = await loadUserProfile(supabase, data.user.id, expectedRole);
+  if (!profile) {
+    return fail(event, 401, INVALID_CREDENTIALS);
+  }
+
+  return ok({
+    token: data.session.access_token,
+    user: profile,
+  });
 });

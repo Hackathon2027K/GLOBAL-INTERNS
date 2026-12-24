@@ -1,49 +1,96 @@
 import { defineEventHandler } from "h3";
-import { ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { requireAuth } from "../../../utils/supabase";
+import {
+  mapInternRow,
+  mapInternshipRow,
+  mapPartnerRow,
+} from "../../../utils/mappers";
+import { fail, ok } from "../../../utils/response";
+import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
   await requireAuth(event, ["admin"]);
-  const store = getStore();
+  const supabase = getSupabaseAdmin(event);
 
-  const companies = store.companies.map(({ password: _p, ...rest }) => rest);
-  const students = store.students.map(({ password: _p, ...s }) => ({
-    ...s,
-    applicationsCount: store.applications.filter((a) => a.studentId === s.id)
-      .length,
-    enrolledCount: store.applications.filter(
-      (a) => a.studentId === s.id && a.status === "enrolled"
-    ).length,
-  }));
-  const internships = store.internships.map((post) => ({
-    ...post,
-    applicantsCount: store.applications.filter(
-      (a) => a.internshipId === post.id
-    ).length,
-  }));
+  const [partnersRes, internsRes, internshipsRes, applicationsRes] =
+    await Promise.all([
+      supabase
+        .from("partners")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("interns")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("internships")
+        .select("*, partners ( id, partner_name, sector )")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("applications")
+        .select("id, internship_id, intern_id, status"),
+    ]);
+
+  if (
+    partnersRes.error ||
+    internsRes.error ||
+    internshipsRes.error ||
+    applicationsRes.error
+  ) {
+    return fail(
+      event,
+      500,
+      partnersRes.error?.message ||
+        internsRes.error?.message ||
+        internshipsRes.error?.message ||
+        applicationsRes.error?.message ||
+        "Failed to load admin overview."
+    );
+  }
+
+  const rawPartners = partnersRes.data ?? [];
+  const rawInterns = internsRes.data ?? [];
+  const rawInternships = internshipsRes.data ?? [];
+  const rawApplications = applicationsRes.data ?? [];
+
+  const partners = rawPartners.map(mapPartnerRow);
+  const interns = rawInterns.map((row) =>
+    mapInternRow(row, {
+      applicationsCount: rawApplications.filter((a) => a.intern_id === row.id)
+        .length,
+      enrolledCount: rawApplications.filter(
+        (a) => a.intern_id === row.id && a.status === "enrolled"
+      ).length,
+    })
+  );
+  const internships = rawInternships.map((row) => {
+    const partner = Array.isArray(row.partners) ? row.partners[0] : row.partners;
+    const count = rawApplications.filter(
+      (a) => a.internship_id === row.id
+    ).length;
+    return mapInternshipRow(row, partner, count);
+  });
 
   return ok({
     counts: {
-      students: store.students.length,
-      companies: store.companies.length,
-      approvedCompanies: store.companies.filter(
-        (c) => c.approvalStatus === "approved"
+      interns: rawInterns.length,
+      partners: rawPartners.length,
+      approvedPartners: rawPartners.filter(
+        (p) => p.approval_status === "approved"
       ).length,
-      pendingCompanies: store.companies.filter(
-        (c) => c.approvalStatus === "pending"
+      pendingPartners: rawPartners.filter(
+        (p) => p.approval_status === "pending"
       ).length,
-      rejectedCompanies: store.companies.filter(
-        (c) => c.approvalStatus === "rejected"
+      rejectedPartners: rawPartners.filter(
+        (p) => p.approval_status === "rejected"
       ).length,
-      activeInternships: store.internships.filter((i) => i.status === "open")
+      activeInternships: rawInternships.filter((i) => i.status === "open")
         .length,
-      completedInternships: store.applications.filter(
+      completedInternships: rawApplications.filter(
         (a) => a.status === "completed"
       ).length,
     },
-    companies,
+    partners,
     internships,
-    students,
+    interns,
   });
 });

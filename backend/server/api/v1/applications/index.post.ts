@@ -1,11 +1,11 @@
 import { defineEventHandler, readBody } from "h3";
+import { mapApplicationRow } from "../../../utils/mappers";
 import { fail, ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { requireAuth } from "../../../utils/supabase";
+import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
-  const user = await requireAuth(event, ["student"]);
-  const store = getStore();
+  const user = await requireAuth(event, ["intern"]);
+  const supabase = getSupabaseAdmin(event);
 
   const body = await readBody<{
     internshipId?: string;
@@ -16,45 +16,72 @@ export default defineEventHandler(async (event) => {
     portfolioUrls?: string[];
   }>(event);
 
-  const internship = store.internships.find((i) => i.id === body?.internshipId);
-  if (!internship) {
-    return fail(event, 404, "Internship not found.");
+  if (!body?.internshipId || !body?.resumeUrl?.trim() || !body?.bio?.trim()) {
+    return fail(
+      event,
+      400,
+      "internshipId, resumeUrl, and short bio/skills are required."
+    );
   }
 
-  if (!body?.resumeUrl?.trim() || !body?.bio?.trim()) {
-    return fail(event, 400, "resumeUrl and short bio/skills are required.");
+  const { data: internship, error: intError } = await supabase
+    .from("internships")
+    .select("id, title, duration, partner_id, status, partners ( id, partner_name )")
+    .eq("id", body.internshipId)
+    .maybeSingle();
+
+  if (intError) {
+    return fail(event, 500, intError.message);
+  }
+  if (!internship || internship.status !== "open") {
+    return fail(event, 404, "Open internship not found.");
   }
 
-  const alreadyApplied = store.applications.some(
-    (a) => a.internshipId === internship.id && a.studentId === user.id
-  );
-  if (alreadyApplied) {
+  const { data: existing } = await supabase
+    .from("applications")
+    .select("id")
+    .eq("internship_id", internship.id)
+    .eq("intern_id", user.id)
+    .maybeSingle();
+
+  if (existing) {
     return fail(event, 409, "You have already applied to this internship.");
   }
 
-  const created = {
-    id: `app-${Date.now()}`,
-    internshipId: internship.id,
-    internshipTitle: internship.title,
-    companyId: internship.companyId,
-    companyName: internship.companyName,
-    duration: internship.duration,
-    studentId: user.id,
-    studentName: user.name,
-    studentEmail: user.email,
-    resumeUrl: body.resumeUrl.trim(),
-    bio: body.bio.trim(),
-    skills: Array.isArray(body.skills) ? body.skills : [],
-    githubUrl: body.githubUrl?.trim() || undefined,
-    portfolioUrls: Array.isArray(body.portfolioUrls)
-      ? body.portfolioUrls.filter(Boolean)
-      : [],
-    status: "submitted" as const,
-    termsAccepted: false,
-    submittedAt: new Date().toISOString().slice(0, 10),
-  };
+  const { data: created, error } = await supabase
+    .from("applications")
+    .insert({
+      internship_id: internship.id,
+      intern_id: user.id,
+      resume_url: body.resumeUrl.trim(),
+      bio: body.bio.trim(),
+      skills: Array.isArray(body.skills) ? body.skills : [],
+      github_url: body.githubUrl?.trim() || null,
+      portfolio_urls: Array.isArray(body.portfolioUrls)
+        ? body.portfolioUrls.filter(Boolean)
+        : [],
+      status: "submitted",
+      terms_accepted: false,
+    })
+    .select("*")
+    .single();
 
-  store.applications.unshift(created);
-  return ok(created, event, 201);
+  if (error) {
+    return fail(event, 500, error.message);
+  }
+
+  const partner = Array.isArray(internship.partners)
+    ? internship.partners[0]
+    : internship.partners;
+
+  return ok(
+    mapApplicationRow(created, {
+      internship,
+      partner,
+      intern: { full_name: user.name, email: user.email },
+      review: null,
+    }),
+    event,
+    201
+  );
 });
-

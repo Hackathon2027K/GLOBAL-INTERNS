@@ -1,19 +1,35 @@
 import { defineEventHandler, getQuery } from "h3";
-import { ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { requireAuth } from "../../../utils/supabase";
+import { mapReviewRow } from "../../../utils/mappers";
+import { fail, ok } from "../../../utils/response";
+import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
   await requireAuth(event);
   const query = getQuery(event);
   const applicationId = String(query.applicationId ?? "");
+  const supabase = getSupabaseAdmin(event);
 
   if (applicationId) {
-    const review =
-      getStore().reviews.find((r) => r.applicationId === applicationId) ?? null;
-    return ok(review);
+    const { data, error } = await supabase
+      .from("performance_reviews")
+      .select("*")
+      .eq("application_id", applicationId)
+      .maybeSingle();
+
+    if (error) {
+      return fail(event, 500, error.message);
+    }
+    return ok(data ? mapReviewRow(data) : null);
   }
 
-  return ok(getStore().reviews);
-});
+  const { data, error } = await supabase
+    .from("performance_reviews")
+    .select("*")
+    .order("created_at", { ascending: false });
 
+  if (error) {
+    return fail(event, 500, error.message);
+  }
+
+  return ok((data ?? []).map(mapReviewRow));
+});

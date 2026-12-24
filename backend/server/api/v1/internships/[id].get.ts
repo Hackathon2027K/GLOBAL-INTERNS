@@ -1,15 +1,28 @@
 import { defineEventHandler, getRouterParam } from "h3";
+import { mapInternshipRow } from "../../../utils/mappers";
 import { fail, ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
+import { getSupabaseAdmin } from "../../../utils/supabase";
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
-  const item = getStore().internships.find((i) => i.id === id);
+  if (!id) {
+    return fail(event, 400, "Internship ID is required.");
+  }
 
-  if (!item) {
+  const supabase = getSupabaseAdmin(event);
+  const { data, error } = await supabase
+    .from("internships")
+    .select("*, partners ( id, partner_name, sector )")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    return fail(event, 500, error.message);
+  }
+  if (!data) {
     return fail(event, 404, "Internship opportunity not found.");
   }
 
-  return ok(item);
+  const partner = Array.isArray(data.partners) ? data.partners[0] : data.partners;
+  return ok(mapInternshipRow(data, partner));
 });
-

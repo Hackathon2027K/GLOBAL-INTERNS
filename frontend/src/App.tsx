@@ -5,11 +5,11 @@ import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminLoginPage } from "./pages/auth/AdminLoginPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { RegisterPage } from "./pages/auth/RegisterPage";
-import { CompanyDashboardPage } from "./pages/company/CompanyDashboardPage";
+import { InternDashboardPage } from "./pages/intern/InternDashboardPage";
+import { PartnerDashboardPage } from "./pages/partner/PartnerDashboardPage";
 import { BrowseInternshipsPage } from "./pages/public/BrowseInternshipsPage";
 import { HomePage } from "./pages/public/HomePage";
 import { InternshipDetailPage } from "./pages/public/InternshipDetailPage";
-import { StudentDashboardPage } from "./pages/student/StudentDashboardPage";
 
 export function App() {
   return (
@@ -28,18 +28,18 @@ export function App() {
 
           {/* Protected Role Dashboards */}
           <Route
-            path="/student/dashboard"
+            path="/intern/dashboard"
             element={
-              <ProtectedRoute role="student">
-                <StudentDashboardPage />
+              <ProtectedRoute role="intern">
+                <InternDashboardPage />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/company/dashboard"
+            path="/partner/dashboard"
             element={
-              <ProtectedRoute role="company">
-                <CompanyDashboardPage />
+              <ProtectedRoute role="partner">
+                <PartnerDashboardPage />
               </ProtectedRoute>
             }
           />

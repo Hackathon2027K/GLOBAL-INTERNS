@@ -94,19 +94,6 @@ export function AdminLoginPage() {
             </button>
           </form>
 
-          <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("admin@globalinterns.com");
-                setPassword("admin123");
-                setError(null);
-              }}
-              className="font-semibold text-sky-600 hover:underline"
-            >
-              Fill Demo Admin Credentials
-            </button>
-          </div>
         </div>
       </main>
 

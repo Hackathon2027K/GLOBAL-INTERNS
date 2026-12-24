@@ -18,12 +18,11 @@ export function ProtectedRoute({ role, children }: ProtectedRouteProps) {
     const target =
       user.role === "admin"
         ? "/admin/dashboard"
-        : user.role === "company"
-          ? "/company/dashboard"
-          : "/student/dashboard";
+        : user.role === "partner"
+          ? "/partner/dashboard"
+          : "/intern/dashboard";
     return <Navigate to={target} replace />;
   }
 
   return <>{children}</>;
 }
-

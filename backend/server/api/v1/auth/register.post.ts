@@ -1,13 +1,16 @@
 import { defineEventHandler, readBody } from "h3";
 import { fail, ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { getSupabaseServerClient, resolveStoreUser } from "../../../utils/supabase";
+import {
+  createEphemeralSupabaseClient,
+  getSupabaseAdmin,
+  loadUserProfile,
+} from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody<{
     role?: string;
     fullName?: string;
-    companyName?: string;
+    partnerName?: string;
     contactName?: string;
     email?: string;
     password?: string;
@@ -20,11 +23,11 @@ export default defineEventHandler(async (event) => {
   }>(event);
 
   const role = body?.role;
-  if (role !== "student" && role !== "company") {
+  if (role !== "intern" && role !== "partner") {
     return fail(
       event,
       400,
-      "Public registration is only allowed for 'student' or 'company' accounts."
+      "Public registration is only allowed for 'intern' or 'partner' accounts."
     );
   }
 
@@ -39,88 +42,98 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  const store = getStore();
-  const emailTaken =
-    store.students.some((s) => s.email.toLowerCase() === email) ||
-    store.companies.some((c) => c.email.toLowerCase() === email) ||
-    store.admins.some((a) => a.email.toLowerCase() === email);
-
-  if (emailTaken) {
-    return fail(event, 409, "An account with this email already exists.");
+  if (role === "intern" && (!body.fullName?.trim() || !body.university?.trim())) {
+    return fail(event, 400, "Full name and university are required.");
   }
 
-  // Optional live Supabase Auth creation with secure app_metadata.role
-  const supabase = getSupabaseServerClient(event);
-  let createdId = `${role === "student" ? "stu" : "comp"}-${Date.now()}`;
+  if (
+    role === "partner" &&
+    (!body.partnerName?.trim() || !body.contactName?.trim() || !body.sector?.trim())
+  ) {
+    return fail(
+      event,
+      400,
+      "Partner name, contact name, and sector are required."
+    );
+  }
 
-  if (supabase) {
-    const { data, error } = await supabase.auth.admin.createUser({
+  const supabase = getSupabaseAdmin(event);
+
+  // Create user in Supabase Auth with server-controlled app_metadata.role
+  const { data: created, error: createError } =
+    await supabase.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
       app_metadata: { role },
       user_metadata: {
         full_name:
-          role === "student" ? body.fullName?.trim() : body.companyName?.trim(),
+          role === "intern" ? body.fullName?.trim() : body.partnerName?.trim(),
       },
     });
-    if (error || !data.user) {
-      return fail(event, 400, error?.message || "Failed to register user.");
-    }
-    createdId = data.user.id;
+
+  if (createError || !created.user) {
+    const status = createError?.message?.toLowerCase().includes("already")
+      ? 409
+      : 400;
+    return fail(event, status, createError?.message || "Registration failed.");
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const userId = created.user.id;
 
-  if (role === "student") {
-    if (!body.fullName?.trim() || !body.university?.trim()) {
-      return fail(event, 400, "Full name and university are required.");
-    }
-    store.students.unshift({
-      id: createdId,
-      fullName: body.fullName.trim(),
+  // Insert into role-specific table
+  if (role === "intern") {
+    const { error: insertError } = await supabase.from("interns").insert({
+      id: userId,
+      full_name: body.fullName!.trim(),
       email,
-      password,
-      university: body.university.trim(),
-      degreeProgram: body.degreeProgram?.trim() || undefined,
+      university: body.university!.trim(),
+      degree_program: body.degreeProgram?.trim() || null,
       skills: Array.isArray(body.skills) ? body.skills : [],
-      createdAt: today,
     });
-  } else {
-    if (!body.companyName?.trim() || !body.contactName?.trim() || !body.sector?.trim()) {
-      return fail(
-        event,
-        400,
-        "Company name, contact name, and sector are required."
-      );
-    }
-    const initials = body.companyName
-      .trim()
-      .split(/\s+/)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("")
-      .slice(0, 2) || "CO";
 
-    store.companies.unshift({
-      id: createdId,
-      companyName: body.companyName.trim(),
-      contactName: body.contactName.trim(),
+    if (insertError) {
+      await supabase.auth.admin.deleteUser(userId);
+      return fail(event, 500, insertError.message);
+    }
+  } else {
+    const { error: insertError } = await supabase.from("partners").insert({
+      id: userId,
+      partner_name: body.partnerName!.trim(),
+      contact_name: body.contactName!.trim(),
       email,
-      password,
-      sector: body.sector.trim(),
-      websiteUrl: body.websiteUrl?.trim() || undefined,
-      description: body.description?.trim() || undefined,
-      initials,
-      accent: "bg-sky-100 text-sky-700",
-      approvalStatus: "pending",
-      createdAt: today,
+      sector: body.sector!.trim(),
+      website_url: body.websiteUrl?.trim() || null,
+      description: body.description?.trim() || null,
+      approval_status: "pending",
     });
+
+    if (insertError) {
+      await supabase.auth.admin.deleteUser(userId);
+      return fail(event, 500, insertError.message);
+    }
   }
 
-  const token = `tok-${role}-${Date.now()}`;
-  store.tokens[token] = { id: createdId, role };
-  const user = resolveStoreUser(createdId, role);
+  // Sign in using an ephemeral client to issue a real Supabase JWT session
+  const authClient = createEphemeralSupabaseClient(event);
+  const { data: signInData, error: signInError } =
+    await authClient.auth.signInWithPassword({ email, password });
 
-  return ok({ token, user }, event, 201);
+  if (signInError || !signInData.session) {
+    return fail(
+      event,
+      500,
+      "Account created, but failed to start session. Please log in."
+    );
+  }
+
+  const user = await loadUserProfile(supabase, userId, role);
+  return ok(
+    {
+      token: signInData.session.access_token,
+      user,
+    },
+    event,
+    201
+  );
 });
-

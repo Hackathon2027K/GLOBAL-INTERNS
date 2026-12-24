@@ -4,8 +4,8 @@ import type {
   ApiResponse,
   Application,
   AuthUser,
-  CompanyAccount,
   Internship,
+  PartnerAccount,
   PerformanceReview,
   UserRole,
 } from "../types";
@@ -57,14 +57,14 @@ export const api = {
   },
 
   register(payload: {
-    role: "student" | "company";
+    role: "intern" | "partner";
     email: string;
     password: string;
     fullName?: string;
     university?: string;
     degreeProgram?: string;
     skills?: string[];
-    companyName?: string;
+    partnerName?: string;
     contactName?: string;
     sector?: string;
     websiteUrl?: string;
@@ -159,16 +159,16 @@ export const api = {
     return request<AdminOverview>("/admin/overview");
   },
 
-  approveCompany(id: string) {
-    return request<CompanyAccount>(
-      `/admin/companies/${encodeURIComponent(id)}/approve`,
+  approvePartner(id: string) {
+    return request<PartnerAccount>(
+      `/admin/partners/${encodeURIComponent(id)}/approve`,
       { method: "PATCH" }
     );
   },
 
-  rejectCompany(id: string, reason?: string) {
-    return request<CompanyAccount>(
-      `/admin/companies/${encodeURIComponent(id)}/reject`,
+  rejectPartner(id: string, reason?: string) {
+    return request<PartnerAccount>(
+      `/admin/partners/${encodeURIComponent(id)}/reject`,
       {
         method: "PATCH",
         body: JSON.stringify({ reason }),

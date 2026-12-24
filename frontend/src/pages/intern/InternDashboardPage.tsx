@@ -6,7 +6,7 @@ import { Navbar } from "../../components/layout/Navbar";
 import { api } from "../../services/api";
 import type { Application } from "../../types";
 
-export function StudentDashboardPage() {
+export function InternDashboardPage() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -46,7 +46,7 @@ export function StudentDashboardPage() {
               My Applications
             </h1>
             <p className="mt-0.5 text-sm text-slate-600">
-              Track your applications, accept offers, and view company reviews.
+              Track your applications, accept offers, and view partner reviews.
             </p>
           </div>
           <Link
@@ -57,7 +57,6 @@ export function StudentDashboardPage() {
           </Link>
         </div>
 
-        {/* Summary Strip */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-2xl font-extrabold text-slate-900">
@@ -110,7 +109,7 @@ export function StudentDashboardPage() {
                       {app.internshipTitle}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      {app.companyName} · {app.duration} · Applied{" "}
+                      {app.partnerName} · {app.duration} · Applied{" "}
                       {app.submittedAt}
                     </p>
                   </div>

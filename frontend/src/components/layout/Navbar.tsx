@@ -10,15 +10,15 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const dashboardHref =
-    user?.role === "company"
-      ? "/company/dashboard"
+    user?.role === "partner"
+      ? "/partner/dashboard"
       : user?.role === "admin"
         ? "/admin/dashboard"
-        : "/student/dashboard";
+        : "/intern/dashboard";
 
   const dashboardLabel =
-    user?.role === "company"
-      ? "Employer Dashboard"
+    user?.role === "partner"
+      ? "Partner Dashboard"
       : user?.role === "admin"
         ? "Admin Dashboard"
         : "My Applications";
@@ -31,7 +31,6 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-2xs">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 text-slate-900">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white shadow-xs">
             <Globe className="h-5 w-5" />
@@ -46,7 +45,6 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Nav Links */}
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
           <Link
             to="/internships"
@@ -78,7 +76,6 @@ export function Navbar() {
           )}
         </nav>
 
-        {/* Actions */}
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
@@ -119,7 +116,6 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
         <button
           type="button"
           className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
@@ -184,4 +180,3 @@ export function Navbar() {
     </header>
   );
 }
-

@@ -6,7 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import type { Application } from "../../types";
 
-export function CompanyDashboardPage() {
+export function PartnerDashboardPage() {
   const { user } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
   const [title, setTitle] = useState("");
@@ -47,7 +47,7 @@ export function CompanyDashboardPage() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
-      eligibility: "Open to qualified learners.",
+      eligibility: "Open to qualified interns.",
       description,
       terms: termsText
         .split("\n")
@@ -91,7 +91,7 @@ export function CompanyDashboardPage() {
       <Navbar />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-extrabold text-slate-900">
-          Employer Dashboard
+          Partner Dashboard
         </h1>
         <p className="mt-0.5 text-sm text-slate-600">
           Post virtual internships, select interns, and submit performance
@@ -109,7 +109,7 @@ export function CompanyDashboardPage() {
                 </span>
               </p>
               <p className="mt-0.5">
-                An Admin must approve your company account before you can post
+                An Admin must approve your partner account before you can post
                 new virtual internships.
               </p>
             </div>
@@ -171,7 +171,7 @@ export function CompanyDashboardPage() {
             rows={2}
             value={termsText}
             onChange={(e) => setTermsText(e.target.value)}
-            placeholder="Internship terms..."
+            placeholder="Partner terms..."
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs disabled:bg-slate-100"
           />
           <button
@@ -189,7 +189,7 @@ export function CompanyDashboardPage() {
           </h2>
           {applications.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-              No student applications received yet.
+              No intern applications received yet.
             </div>
           ) : (
             applications.map((app) => (
@@ -200,10 +200,10 @@ export function CompanyDashboardPage() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <p className="text-sm font-bold text-slate-900">
-                      {app.studentName} — {app.internshipTitle}
+                      {app.internName} — {app.internshipTitle}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {app.studentEmail} · Status:{" "}
+                      {app.internEmail} · Status:{" "}
                       <strong className="uppercase text-sky-700">
                         {app.status}
                       </strong>

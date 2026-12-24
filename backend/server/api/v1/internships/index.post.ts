@@ -1,18 +1,26 @@
 import { defineEventHandler, readBody } from "h3";
+import { mapInternshipRow } from "../../../utils/mappers";
 import { fail, ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { requireAuth } from "../../../utils/supabase";
+import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
-  const user = await requireAuth(event, ["company"]);
-  const store = getStore();
+  const user = await requireAuth(event, ["partner"]);
+  const supabase = getSupabaseAdmin(event);
 
-  const company = store.companies.find((c) => c.id === user.id);
-  if (!company || company.approvalStatus !== "approved") {
+  const { data: partner, error: partnerError } = await supabase
+    .from("partners")
+    .select("id, partner_name, sector, approval_status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (partnerError) {
+    return fail(event, 500, partnerError.message);
+  }
+  if (!partner || partner.approval_status !== "approved") {
     return fail(
       event,
       403,
-      "Company account must be approved by an Admin before posting internships."
+      "Partner account must be approved by an Admin before posting internships."
     );
   }
 
@@ -24,6 +32,8 @@ export default defineEventHandler(async (event) => {
     description?: string;
     deliverables?: string[];
     terms?: string[];
+    spotsAvailable?: number;
+    deadline?: string;
   }>(event);
 
   if (
@@ -34,30 +44,35 @@ export default defineEventHandler(async (event) => {
     return fail(event, 400, "title, duration, and description are required.");
   }
 
-  const created = {
-    id: `int-${Date.now()}`,
-    companyId: company.id,
-    companyName: company.companyName,
-    companySector: company.sector,
-    companyInitials: company.initials,
-    companyAccent: company.accent,
-    title: body.title.trim(),
-    duration: body.duration.trim(),
-    mode: "Virtual / Remote" as const,
-    skills: Array.isArray(body.skills) ? body.skills : [],
-    eligibility: body.eligibility?.trim() || "Open to qualified learners.",
-    description: body.description.trim(),
-    deliverables: Array.isArray(body.deliverables) ? body.deliverables : [],
-    terms:
-      Array.isArray(body.terms) && body.terms.length > 0
-        ? body.terms
-        : ["Commit to agreed weekly hours."],
-    spotsAvailable: 5,
-    deadline: "2027-02-28",
-    status: "open" as const,
-    createdAt: new Date().toISOString().slice(0, 10),
-  };
+  const defaultDeadline = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 
-  store.internships.unshift(created);
-  return ok(created, event, 201);
+  const { data: created, error } = await supabase
+    .from("internships")
+    .insert({
+      partner_id: partner.id,
+      title: body.title.trim(),
+      duration: body.duration.trim(),
+      mode: "Virtual / Remote",
+      skills: Array.isArray(body.skills) ? body.skills : [],
+      eligibility: body.eligibility?.trim() || "Open to qualified interns.",
+      description: body.description.trim(),
+      deliverables: Array.isArray(body.deliverables) ? body.deliverables : [],
+      terms:
+        Array.isArray(body.terms) && body.terms.length > 0
+          ? body.terms
+          : ["Commit to agreed weekly hours."],
+      spots_available: Number(body.spotsAvailable ?? 5),
+      deadline: body.deadline || defaultDeadline,
+      status: "open",
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    return fail(event, 500, error.message);
+  }
+
+  return ok(mapInternshipRow(created, partner), event, 201);
 });

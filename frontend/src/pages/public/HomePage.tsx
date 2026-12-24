@@ -28,13 +28,13 @@ const STEPS = [
   {
     step: "01",
     title: "Register & Apply",
-    desc: "Create your student profile and apply with your resume link, bio/skills, GitHub, and portfolio.",
+    desc: "Create your intern profile and apply with your resume link, bio/skills, GitHub, and portfolio.",
     icon: FileText,
   },
   {
     step: "02",
-    title: "Company Selection",
-    desc: "Admin-approved partner companies review your application and select candidates.",
+    title: "Partner Selection",
+    desc: "Admin-approved partners review your application and select candidates.",
     icon: ClipboardCheck,
   },
   {
@@ -46,7 +46,7 @@ const STEPS = [
   {
     step: "04",
     title: "Complete & Get Reviewed",
-    desc: "Finish your virtual internship and receive a verified Company Performance Review.",
+    desc: "Finish your virtual internship and receive a verified Partner Performance Review.",
     icon: Award,
   },
 ];

@@ -23,10 +23,10 @@ export function Footer() {
               Browse Internships
             </Link>
             <Link to="/register" className="hover:text-white">
-              Register as Student
+              Register as Intern
             </Link>
-            <Link to="/register?role=company" className="hover:text-white">
-              Hire Interns (Company)
+            <Link to="/register?role=partner" className="hover:text-white">
+              Hire Interns (Partner)
             </Link>
             <Link to="/admin/login" className="text-slate-400 hover:text-white">
               Admin Login
@@ -46,4 +46,3 @@ export function Footer() {
     </footer>
   );
 }
-

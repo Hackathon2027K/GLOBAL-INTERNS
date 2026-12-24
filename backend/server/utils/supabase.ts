@@ -1,8 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createError, getHeader, type H3Event } from "h3";
-import { getStore, type ApprovalStatus } from "./store";
 
-export type UserRole = "student" | "company" | "admin";
+export type UserRole = "intern" | "partner" | "admin";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface AuthUser {
   id: string;
@@ -13,62 +13,104 @@ export interface AuthUser {
   university?: string;
 }
 
-let cachedClient: SupabaseClient | null = null;
+let cachedAdminClient: SupabaseClient | null = null;
+let cachedConfigKey = "";
 
-export function getSupabaseServerClient(event: H3Event): SupabaseClient | null {
+function readSupabaseConfig(event: H3Event) {
   const config = useRuntimeConfig(event);
-  const url = String(config.supabaseUrl || "");
-  const key = String(config.supabaseServiceRoleKey || "");
+  const url = String(config.supabaseUrl || process.env.SUPABASE_URL || "").trim();
+  const serviceRoleKey = String(
+    config.supabaseServiceRoleKey || process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+  ).trim();
 
-  if (!url || !key || url.includes("your-project-id")) {
-    return null;
+  if (!url || !serviceRoleKey || url.includes("your-project-id")) {
+    throw createError({
+      statusCode: 500,
+      statusMessage:
+        "Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.",
+    });
   }
 
-  if (!cachedClient) {
-    cachedClient = createClient(url, key, {
+  return { url, serviceRoleKey };
+}
+
+export function getSupabaseAdmin(event: H3Event): SupabaseClient {
+  const { url, serviceRoleKey } = readSupabaseConfig(event);
+  const key = `${url}::${serviceRoleKey.slice(0, 8)}`;
+
+  if (!cachedAdminClient || cachedConfigKey !== key) {
+    cachedAdminClient = createClient(url, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
       },
     });
+    cachedConfigKey = key;
   }
 
-  return cachedClient;
+  return cachedAdminClient;
 }
 
-export function resolveStoreUser(
+export function createEphemeralSupabaseClient(event: H3Event): SupabaseClient {
+  const { url, serviceRoleKey } = readSupabaseConfig(event);
+  return createClient(url, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+export async function loadUserProfile(
+  supabase: SupabaseClient,
   id: string,
   role: UserRole
-): AuthUser | null {
-  const store = getStore();
-  if (role === "student") {
-    const s = store.students.find((u) => u.id === id);
-    if (!s) return null;
+): Promise<AuthUser | null> {
+  if (role === "intern") {
+    const { data, error } = await supabase
+      .from("interns")
+      .select("id, full_name, email, university")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error || !data) return null;
     return {
-      id: s.id,
-      email: s.email,
-      name: s.fullName,
-      role: "student",
-      university: s.university,
+      id: data.id,
+      email: data.email,
+      name: data.full_name,
+      role: "intern",
+      university: data.university,
     };
   }
-  if (role === "company") {
-    const c = store.companies.find((u) => u.id === id);
-    if (!c) return null;
+
+  if (role === "partner") {
+    const { data, error } = await supabase
+      .from("partners")
+      .select("id, partner_name, email, approval_status")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error || !data) return null;
     return {
-      id: c.id,
-      email: c.email,
-      name: c.companyName,
-      role: "company",
-      approvalStatus: c.approvalStatus,
+      id: data.id,
+      email: data.email,
+      name: data.partner_name,
+      role: "partner",
+      approvalStatus: data.approval_status as ApprovalStatus,
     };
   }
-  const a = store.admins.find((u) => u.id === id);
-  if (!a) return null;
+
+  const { data, error } = await supabase
+    .from("admins")
+    .select("id, full_name, email")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !data) return null;
   return {
-    id: a.id,
-    email: a.email,
-    name: a.fullName,
+    id: data.id,
+    email: data.email,
+    name: data.full_name,
     role: "admin",
   };
 }
@@ -86,52 +128,49 @@ export async function requireAuth(
   }
 
   const token = authHeader.slice("Bearer ".length).trim();
-  const store = getStore();
-
-  let user: AuthUser | null = null;
-
-  const session = store.tokens[token];
-  if (session) {
-    user = resolveStoreUser(session.id, session.role);
+  if (!token) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: "Missing Authorization Bearer token.",
+    });
   }
 
-  if (!user) {
-    const supabase = getSupabaseServerClient(event);
-    if (!supabase) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: "Invalid or expired session token.",
-      });
-    }
-
-    const { data, error } = await supabase.auth.getUser(token);
-    if (error || !data.user) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: "Invalid or expired Supabase JWT token.",
-      });
-    }
-
-    // Prefer secure server-only app_metadata.role
-    const roleMeta =
-      data.user.app_metadata?.role ?? data.user.user_metadata?.role;
-    const role: UserRole =
-      roleMeta === "company" || roleMeta === "admin" ? roleMeta : "student";
-
-    user = {
-      id: data.user.id,
-      email: data.user.email ?? "",
-      name: (data.user.user_metadata?.full_name as string) || "User",
-      role,
-    };
+  const supabase = getSupabaseAdmin(event);
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: "Invalid or expired session token.",
+    });
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  const roleMeta = data.user.app_metadata?.role;
+  const role: UserRole | null =
+    roleMeta === "intern" || roleMeta === "partner" || roleMeta === "admin"
+      ? roleMeta
+      : null;
+
+  if (!role) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: "Account role is not assigned.",
+    });
+  }
+
+  const profile = await loadUserProfile(supabase, data.user.id, role);
+  if (!profile) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: "Account profile not found.",
+    });
+  }
+
+  if (allowedRoles && !allowedRoles.includes(profile.role)) {
     throw createError({
       statusCode: 403,
       statusMessage: `Forbidden: requires role (${allowedRoles.join(" or ")}).`,
     });
   }
 
-  return user;
+  return profile;
 }

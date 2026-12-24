@@ -39,7 +39,7 @@ export function BrowseInternshipsPage() {
             Virtual Internships ({internships.length})
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Work from home opportunities from Admin-approved companies.
+            Work from home opportunities from Admin-approved partners.
           </p>
         </div>
 

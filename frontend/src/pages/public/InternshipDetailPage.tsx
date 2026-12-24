@@ -82,13 +82,13 @@ export function InternshipDetailPage() {
                   {internship.title}
                 </h1>
                 <p className="mt-0.5 text-sm font-semibold text-slate-500">
-                  {internship.companyName} · {internship.companySector}
+                  {internship.partnerName} · {internship.partnerSector}
                 </p>
               </div>
               <span
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${internship.companyAccent}`}
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${internship.partnerAccent}`}
               >
-                {internship.companyInitials}
+                {internship.partnerInitials}
               </span>
             </div>
 
@@ -145,7 +145,7 @@ export function InternshipDetailPage() {
               {internship.terms.length > 0 && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Internship Terms
+                    Partner Terms
                   </h2>
                   <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
                     {internship.terms.map((t) => (
@@ -171,7 +171,7 @@ export function InternshipDetailPage() {
                     to="/login"
                     className="rounded-lg bg-sky-600 px-5 py-2 text-xs font-bold text-white hover:bg-sky-700"
                   >
-                    Login as Student
+                    Login as Intern
                   </Link>
                   <Link
                     to="/register"
@@ -181,9 +181,9 @@ export function InternshipDetailPage() {
                   </Link>
                 </div>
               </div>
-            ) : user.role !== "student" ? (
+            ) : user.role !== "intern" ? (
               <p className="text-xs font-medium text-slate-500">
-                Logged in as <strong>{user.role}</strong>. Switch to a Student
+                Logged in as <strong>{user.role}</strong>. Switch to an Intern
                 account to submit applications.
               </p>
             ) : submitted ? (
@@ -193,7 +193,7 @@ export function InternshipDetailPage() {
                   Application Submitted!
                 </p>
                 <Link
-                  to="/student/dashboard"
+                  to="/intern/dashboard"
                   className="mt-3 inline-flex rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
                 >
                   Track in My Applications
@@ -279,4 +279,3 @@ export function InternshipDetailPage() {
     </div>
   );
 }
-

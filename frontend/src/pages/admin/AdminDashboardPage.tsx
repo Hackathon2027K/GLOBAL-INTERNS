@@ -13,12 +13,12 @@ import { Navbar } from "../../components/layout/Navbar";
 import { api } from "../../services/api";
 import type { AdminOverview, ApprovalStatus } from "../../types";
 
-type AdminTab = "companies" | "posts" | "interns";
+type AdminTab = "partners" | "posts" | "interns";
 
 export function AdminDashboardPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTab>("companies");
-  const [companyFilter, setCompanyFilter] = useState<ApprovalStatus | "all">(
+  const [activeTab, setActiveTab] = useState<AdminTab>("partners");
+  const [partnerFilter, setPartnerFilter] = useState<ApprovalStatus | "all">(
     "all"
   );
   const [message, setMessage] = useState<string | null>(null);
@@ -33,24 +33,24 @@ export function AdminDashboardPage() {
   }, []);
 
   async function handleApprove(id: string) {
-    const res = await api.approveCompany(id);
+    const res = await api.approvePartner(id);
     if (res.success) {
-      setMessage("Company approved. They can now post virtual internships.");
+      setMessage("Partner approved. They can now post virtual internships.");
       load();
     }
   }
 
   async function handleReject(id: string) {
-    const res = await api.rejectCompany(id);
+    const res = await api.rejectPartner(id);
     if (res.success) {
-      setMessage("Company marked as rejected.");
+      setMessage("Partner marked as rejected.");
       load();
     }
   }
 
-  const filteredCompanies =
-    overview?.companies.filter((c) =>
-      companyFilter === "all" ? true : c.approvalStatus === companyFilter
+  const filteredPartners =
+    overview?.partners.filter((p) =>
+      partnerFilter === "all" ? true : p.approvalStatus === partnerFilter
     ) ?? [];
 
   return (
@@ -61,7 +61,7 @@ export function AdminDashboardPage() {
           Admin Control Panel
         </p>
         <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
-          Platform Overview, Company Approvals &amp; Directory
+          Platform Overview, Partner Approvals &amp; Directory
         </h1>
 
         {message && (
@@ -72,26 +72,25 @@ export function AdminDashboardPage() {
 
         {overview && (
           <>
-            {/* KPI Cards */}
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <Users className="h-4 w-4 text-sky-600" />
                 <p className="mt-2 text-2xl font-extrabold text-slate-900">
-                  {overview.counts.students}
+                  {overview.counts.interns}
                 </p>
                 <p className="text-xs text-slate-500">All Interns</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <Building2 className="h-4 w-4 text-emerald-600" />
                 <p className="mt-2 text-2xl font-extrabold text-slate-900">
-                  {overview.counts.companies}
+                  {overview.counts.partners}
                 </p>
-                <p className="text-xs text-slate-500">All Companies</p>
+                <p className="text-xs text-slate-500">All Partners</p>
               </div>
               <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
                 <Clock className="h-4 w-4 text-amber-600" />
                 <p className="mt-2 text-2xl font-extrabold text-amber-900">
-                  {overview.counts.pendingCompanies}
+                  {overview.counts.pendingPartners}
                 </p>
                 <p className="text-xs font-semibold text-amber-700">
                   Pending Approval
@@ -113,18 +112,17 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 3 Admin View Tabs: Companies | All Posts | All Interns */}
             <div className="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
               <button
                 type="button"
-                onClick={() => setActiveTab("companies")}
+                onClick={() => setActiveTab("partners")}
                 className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                  activeTab === "companies"
+                  activeTab === "partners"
                     ? "bg-slate-900 text-white"
                     : "bg-white text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                Companies ({overview.companies.length})
+                Partners ({overview.partners.length})
               </button>
               <button
                 type="button"
@@ -146,12 +144,11 @@ export function AdminDashboardPage() {
                     : "bg-white text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                All Interns ({overview.students.length})
+                All Interns ({overview.interns.length})
               </button>
             </div>
 
-            {/* TAB 1: Companies Approval & List */}
-            {activeTab === "companies" && (
+            {activeTab === "partners" && (
               <div className="mt-5">
                 <div className="mb-4 flex flex-wrap gap-2">
                   {(["all", "pending", "approved", "rejected"] as const).map(
@@ -159,9 +156,9 @@ export function AdminDashboardPage() {
                       <button
                         key={status}
                         type="button"
-                        onClick={() => setCompanyFilter(status)}
+                        onClick={() => setPartnerFilter(status)}
                         className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
-                          companyFilter === status
+                          partnerFilter === status
                             ? "border-sky-600 bg-sky-600 text-white"
                             : "border-slate-200 bg-white text-slate-600"
                         }`}
@@ -173,52 +170,52 @@ export function AdminDashboardPage() {
                 </div>
 
                 <div className="space-y-3">
-                  {filteredCompanies.map((c) => (
+                  {filteredPartners.map((p) => (
                     <div
-                      key={c.id}
+                      key={p.id}
                       className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
                     >
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-bold text-slate-900">
-                            {c.companyName}
+                            {p.partnerName}
                           </p>
                           <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                            {c.sector}
+                            {p.sector}
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          Contact: {c.contactName} ({c.email}) · Joined{" "}
-                          {c.createdAt}
+                          Contact: {p.contactName} ({p.email}) · Joined{" "}
+                          {p.createdAt}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {c.approvalStatus === "approved" && (
+                        {p.approvalStatus === "approved" && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Approved
                           </span>
                         )}
-                        {c.approvalStatus === "rejected" && (
+                        {p.approvalStatus === "rejected" && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">
                             <XCircle className="h-3.5 w-3.5" />
                             Rejected
                           </span>
                         )}
-                        {c.approvalStatus !== "approved" && (
+                        {p.approvalStatus !== "approved" && (
                           <button
                             type="button"
-                            onClick={() => handleApprove(c.id)}
+                            onClick={() => handleApprove(p.id)}
                             className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                           >
                             Approve
                           </button>
                         )}
-                        {c.approvalStatus !== "rejected" && (
+                        {p.approvalStatus !== "rejected" && (
                           <button
                             type="button"
-                            onClick={() => handleReject(c.id)}
+                            onClick={() => handleReject(p.id)}
                             className="rounded-lg border border-rose-200 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50"
                           >
                             Reject
@@ -231,14 +228,13 @@ export function AdminDashboardPage() {
               </div>
             )}
 
-            {/* TAB 2: View All Internship Posts */}
             {activeTab === "posts" && (
               <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                     <tr>
                       <th className="px-4 py-3 font-bold">Internship Title</th>
-                      <th className="px-4 py-3 font-bold">Company</th>
+                      <th className="px-4 py-3 font-bold">Partner</th>
                       <th className="px-4 py-3 font-bold">Duration</th>
                       <th className="px-4 py-3 font-bold">Applicants</th>
                       <th className="px-4 py-3 font-bold">Status</th>
@@ -251,7 +247,7 @@ export function AdminDashboardPage() {
                           {post.title}
                         </td>
                         <td className="px-4 py-3 text-slate-600">
-                          {post.companyName}
+                          {post.partnerName}
                         </td>
                         <td className="px-4 py-3 text-slate-600">
                           {post.duration}
@@ -271,7 +267,6 @@ export function AdminDashboardPage() {
               </div>
             )}
 
-            {/* TAB 3: View All Interns (Students) */}
             {activeTab === "interns" && (
               <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="w-full text-left text-xs">
@@ -285,20 +280,20 @@ export function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {overview.students.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50/70">
+                    {overview.interns.map((i) => (
+                      <tr key={i.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3 font-semibold text-slate-900">
-                          {s.fullName}
+                          {i.fullName}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{s.email}</td>
+                        <td className="px-4 py-3 text-slate-600">{i.email}</td>
                         <td className="px-4 py-3 text-slate-600">
-                          {s.university}
+                          {i.university}
                         </td>
                         <td className="px-4 py-3 text-slate-600">
-                          {s.skills.join(", ") || "—"}
+                          {i.skills.join(", ") || "—"}
                         </td>
                         <td className="px-4 py-3 font-semibold text-sky-700">
-                          {s.applicationsCount ?? 0}
+                          {i.applicationsCount ?? 0}
                         </td>
                       </tr>
                     ))}
@@ -313,4 +308,3 @@ export function AdminDashboardPage() {
     </div>
   );
 }
-

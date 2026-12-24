@@ -1,14 +1,14 @@
 -- Global Interns — PostgreSQL Schema for Supabase
--- Separate role tables: students, companies, admins
+-- Separate role tables: interns, partners, admins
 -- Core workflow tables: internships, applications, performance_reviews
 -- (Weekly milestones deferred to next phase; no payments or international travel recognition)
 
 create extension if not exists "pgcrypto";
 
 -- ============================================================================
--- 1. STUDENTS (Intern accounts — 1:1 with auth.users where app_metadata.role = 'student')
+-- 1. INTERNS (Intern accounts — 1:1 with auth.users where app_metadata.role = 'intern')
 -- ============================================================================
-create table if not exists public.students (
+create table if not exists public.interns (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null unique,
@@ -32,11 +32,11 @@ create table if not exists public.admins (
 );
 
 -- ============================================================================
--- 3. COMPANIES (Partner accounts — 1:1 with auth.users where app_metadata.role = 'company')
+-- 3. PARTNERS (Partner accounts — 1:1 with auth.users where app_metadata.role = 'partner')
 -- ============================================================================
-create table if not exists public.companies (
+create table if not exists public.partners (
   id uuid primary key references auth.users(id) on delete cascade,
-  company_name text not null,
+  partner_name text not null,
   contact_name text not null,
   email text not null unique,
   sector text not null,
@@ -50,11 +50,11 @@ create table if not exists public.companies (
 );
 
 -- ============================================================================
--- 4. INTERNSHIPS (Virtual internship posts created by Approved Companies)
+-- 4. INTERNSHIPS (Virtual internship posts created by Approved Partners)
 -- ============================================================================
 create table if not exists public.internships (
   id uuid primary key default gen_random_uuid(),
-  company_id uuid not null references public.companies(id) on delete cascade,
+  partner_id uuid not null references public.partners(id) on delete cascade,
   title text not null,
   description text not null,
   skills text[] not null default '{}',
@@ -70,12 +70,12 @@ create table if not exists public.internships (
 );
 
 -- ============================================================================
--- 5. APPLICATIONS (Students applying to Internships)
+-- 5. APPLICATIONS (Interns applying to Internships)
 -- ============================================================================
 create table if not exists public.applications (
   id uuid primary key default gen_random_uuid(),
   internship_id uuid not null references public.internships(id) on delete cascade,
-  student_id uuid not null references public.students(id) on delete cascade,
+  intern_id uuid not null references public.interns(id) on delete cascade,
   resume_url text not null,
   bio text not null,
   skills text[] not null default '{}',
@@ -87,11 +87,11 @@ create table if not exists public.applications (
   terms_accepted boolean not null default false,
   terms_accepted_at timestamptz,
   created_at timestamptz not null default now(),
-  unique (internship_id, student_id)
+  unique (internship_id, intern_id)
 );
 
 -- ============================================================================
--- 6. PERFORMANCE REVIEWS (Final Company evaluation per completed application)
+-- 6. PERFORMANCE REVIEWS (Final Partner evaluation per completed application)
 -- ============================================================================
 create table if not exists public.performance_reviews (
   id uuid primary key default gen_random_uuid(),
@@ -106,41 +106,41 @@ create table if not exists public.performance_reviews (
 -- ============================================================================
 -- INDEXES (Fast lookups for 1,000+ users, posts, and applications)
 -- ============================================================================
-create index if not exists idx_companies_approval_status on public.companies(approval_status);
-create index if not exists idx_internships_company_id on public.internships(company_id);
+create index if not exists idx_partners_approval_status on public.partners(approval_status);
+create index if not exists idx_internships_partner_id on public.internships(partner_id);
 create index if not exists idx_internships_status on public.internships(status);
 create index if not exists idx_applications_internship_id on public.applications(internship_id);
-create index if not exists idx_applications_student_id on public.applications(student_id);
+create index if not exists idx_applications_intern_id on public.applications(intern_id);
 create index if not exists idx_applications_status on public.applications(status);
 
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================================================
-alter table public.students enable row level security;
-alter table public.companies enable row level security;
+alter table public.interns enable row level security;
+alter table public.partners enable row level security;
 alter table public.admins enable row level security;
 alter table public.internships enable row level security;
 alter table public.applications enable row level security;
 alter table public.performance_reviews enable row level security;
 
--- Students can read/update their own profile
-create policy "students_select_own" on public.students
+-- Interns can read/update their own profile
+create policy "interns_select_own" on public.interns
   for select using (auth.uid() = id);
-create policy "students_update_own" on public.students
+create policy "interns_update_own" on public.interns
   for update using (auth.uid() = id);
 
--- Companies can read/update their own profile
-create policy "companies_select_own" on public.companies
+-- Partners can read/update their own profile
+create policy "partners_select_own" on public.partners
   for select using (auth.uid() = id);
-create policy "companies_update_own" on public.companies
+create policy "partners_update_own" on public.partners
   for update using (auth.uid() = id);
 
--- Public can view open internships from approved companies
+-- Public can view open internships from approved partners
 create policy "internships_public_read_open" on public.internships
   for select using (status = 'open');
 
--- Students can read/insert their own applications
-create policy "applications_student_select_own" on public.applications
-  for select using (auth.uid() = student_id);
-create policy "applications_student_insert_own" on public.applications
-  for insert with check (auth.uid() = student_id);
+-- Interns can read/insert their own applications
+create policy "applications_intern_select_own" on public.applications
+  for select using (auth.uid() = intern_id);
+create policy "applications_intern_insert_own" on public.applications
+  for insert with check (auth.uid() = intern_id);

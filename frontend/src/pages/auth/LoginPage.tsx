@@ -9,7 +9,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [role, setRole] = useState<"student" | "company">("student");
+  const [role, setRole] = useState<"intern" | "partner">("intern");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,19 +27,7 @@ export function LoginPage() {
       return;
     }
 
-    navigate(role === "company" ? "/company/dashboard" : "/student/dashboard");
-  }
-
-  function fillDemo(target: "student" | "company") {
-    setRole(target);
-    setError(null);
-    if (target === "student") {
-      setEmail("student@globalinterns.com");
-      setPassword("password123");
-    } else {
-      setEmail("company@novapay.com");
-      setPassword("password123");
-    }
+    navigate(role === "partner" ? "/partner/dashboard" : "/intern/dashboard");
   }
 
   return (
@@ -48,42 +36,41 @@ export function LoginPage() {
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-          {/* Internshala-style Student / Employer tabs */}
           <div className="grid grid-cols-2 border-b border-slate-200">
             <button
               type="button"
               onClick={() => {
-                setRole("student");
+                setRole("intern");
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
-                role === "student"
+                role === "intern"
                   ? "border-sky-600 text-sky-600"
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
               <GraduationCap className="h-4 w-4" />
-              Student
+              Intern
             </button>
             <button
               type="button"
               onClick={() => {
-                setRole("company");
+                setRole("partner");
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
-                role === "company"
+                role === "partner"
                   ? "border-sky-600 text-sky-600"
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
               <Building2 className="h-4 w-4" />
-              Employer / Company
+              Partner
             </button>
           </div>
 
           <h1 className="mt-5 text-xl font-extrabold text-slate-900">
-            {role === "student" ? "Student Login" : "Company Login"}
+            {role === "intern" ? "Intern Login" : "Partner Login"}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
             Sign in with your {role} credentials.
@@ -100,9 +87,9 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={
-                  role === "student"
-                    ? "student@globalinterns.com"
-                    : "company@novapay.com"
+                  role === "intern"
+                    ? "intern@globalinterns.com"
+                    : "partner@novapay.com"
                 }
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none"
               />
@@ -138,34 +125,13 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Demo credentials helper */}
-          <div className="mt-5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600">
-            <p className="font-semibold text-slate-700">Quick Demo Fill:</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo("student")}
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-sky-700 hover:bg-sky-50"
-              >
-                Demo Student
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo("company")}
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
-              >
-                Demo Company
-              </button>
-            </div>
-          </div>
-
           <p className="mt-5 text-center text-xs text-slate-600">
             New to Global Interns?{" "}
             <Link
               to={`/register?role=${role}`}
               className="font-bold text-sky-600 hover:underline"
             >
-              Register ({role === "student" ? "Student" : "Company"})
+              Register ({role === "intern" ? "Intern" : "Partner"})
             </Link>
           </p>
         </div>
@@ -175,4 +141,3 @@ export function LoginPage() {
     </div>
   );
 }
-

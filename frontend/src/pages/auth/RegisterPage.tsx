@@ -8,23 +8,23 @@ import { useAuth } from "../../context/AuthContext";
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
   const initialRole =
-    searchParams.get("role") === "company" ? "company" : "student";
+    searchParams.get("role") === "partner" ? "partner" : "intern";
 
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const [role, setRole] = useState<"student" | "company">(initialRole);
+  const [role, setRole] = useState<"intern" | "partner">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // Student fields
+  // Intern fields
   const [fullName, setFullName] = useState("");
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
   const [skillsText, setSkillsText] = useState("");
 
-  // Company fields
-  const [companyName, setCompanyName] = useState("");
+  // Partner fields
+  const [partnerName, setPartnerName] = useState("");
   const [contactName, setContactName] = useState("");
   const [sector, setSector] = useState("Technology");
   const [websiteUrl, setWebsiteUrl] = useState("");
@@ -39,9 +39,9 @@ export function RegisterPage() {
     setLoading(true);
 
     const res =
-      role === "student"
+      role === "intern"
         ? await register({
-            role: "student",
+            role: "intern",
             email,
             password,
             fullName,
@@ -53,10 +53,10 @@ export function RegisterPage() {
               .filter(Boolean),
           })
         : await register({
-            role: "company",
+            role: "partner",
             email,
             password,
-            companyName,
+            partnerName,
             contactName,
             sector,
             websiteUrl,
@@ -70,7 +70,7 @@ export function RegisterPage() {
       return;
     }
 
-    navigate(role === "company" ? "/company/dashboard" : "/student/dashboard");
+    navigate(role === "partner" ? "/partner/dashboard" : "/intern/dashboard");
   }
 
   return (
@@ -79,53 +79,52 @@ export function RegisterPage() {
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-          {/* Role Tabs */}
           <div className="grid grid-cols-2 border-b border-slate-200">
             <button
               type="button"
               onClick={() => {
-                setRole("student");
+                setRole("intern");
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
-                role === "student"
+                role === "intern"
                   ? "border-sky-600 text-sky-600"
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
               <GraduationCap className="h-4 w-4" />
-              Register as Student
+              Register as Intern
             </button>
             <button
               type="button"
               onClick={() => {
-                setRole("company");
+                setRole("partner");
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 border-b-2 pb-3 text-sm font-bold transition ${
-                role === "company"
+                role === "partner"
                   ? "border-sky-600 text-sky-600"
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
               <Building2 className="h-4 w-4" />
-              Register as Company
+              Register as Partner
             </button>
           </div>
 
           <h1 className="mt-5 text-xl font-extrabold text-slate-900">
-            {role === "student"
-              ? "Create your Student account"
-              : "Register your Company account"}
+            {role === "intern"
+              ? "Create your Intern account"
+              : "Register your Partner account"}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            {role === "student"
+            {role === "intern"
               ? "Apply to verified virtual internships for free."
-              : "New companies require Admin approval before posting internships."}
+              : "New partners require Admin approval before posting internships."}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-            {role === "student" ? (
+            {role === "intern" ? (
               <>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
@@ -185,13 +184,13 @@ export function RegisterPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Company Name *
+                      Partner / Organization Name *
                     </label>
                     <input
                       type="text"
                       required
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
+                      value={partnerName}
+                      onChange={(e) => setPartnerName(e.target.value)}
                       placeholder="e.g. CloudSpark Labs"
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
                     />
@@ -226,13 +225,13 @@ export function RegisterPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Company Website
+                      Website
                     </label>
                     <input
                       type="url"
                       value={websiteUrl}
                       onChange={(e) => setWebsiteUrl(e.target.value)}
-                      placeholder="https://company.com"
+                      placeholder="https://partner.com"
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
                     />
                   </div>
@@ -245,7 +244,7 @@ export function RegisterPage() {
                     rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Briefly describe what your company builds..."
+                    placeholder="Briefly describe what your organization builds..."
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
                   />
                 </div>
@@ -296,9 +295,9 @@ export function RegisterPage() {
             >
               {loading
                 ? "Creating account..."
-                : role === "student"
-                  ? "Sign up as Student"
-                  : "Register Company (Pending Approval)"}
+                : role === "intern"
+                  ? "Sign up as Intern"
+                  : "Register Partner (Pending Approval)"}
             </button>
           </form>
 
@@ -315,4 +314,3 @@ export function RegisterPage() {
     </div>
   );
 }
-

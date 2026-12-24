@@ -1,30 +1,52 @@
 import { defineEventHandler, getQuery } from "h3";
-import { ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
+import { mapInternshipRow } from "../../../utils/mappers";
+import { fail, ok } from "../../../utils/response";
+import { getSupabaseAdmin } from "../../../utils/supabase";
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const q = String(query.q ?? "").trim().toLowerCase();
   const skill = String(query.skill ?? "").trim().toLowerCase();
 
-  const items = getStore().internships.filter((item) => {
-    if (item.status !== "open") return false;
+  const supabase = getSupabaseAdmin(event);
+  const { data, error } = await supabase
+    .from("internships")
+    .select("*, partners ( id, partner_name, sector, approval_status )")
+    .eq("status", "open")
+    .order("created_at", { ascending: false });
 
-    const matchesQuery =
-      !q ||
-      item.title.toLowerCase().includes(q) ||
-      item.companyName.toLowerCase().includes(q) ||
-      item.companySector.toLowerCase().includes(q) ||
-      item.skills.some((s) => s.toLowerCase().includes(q));
+  if (error) {
+    return fail(event, 500, error.message);
+  }
 
-    const matchesSkill =
-      !skill ||
-      skill === "all" ||
-      item.skills.some((s) => s.toLowerCase() === skill);
+  const items = (data ?? [])
+    .filter((row) => {
+      const partner = Array.isArray(row.partners)
+        ? row.partners[0]
+        : row.partners;
+      if (partner && partner.approval_status !== "approved") return false;
 
-    return matchesQuery && matchesSkill;
-  });
+      const mapped = mapInternshipRow(row, partner);
+      const matchesQuery =
+        !q ||
+        mapped.title.toLowerCase().includes(q) ||
+        mapped.partnerName.toLowerCase().includes(q) ||
+        mapped.partnerSector.toLowerCase().includes(q) ||
+        mapped.skills.some((s) => s.toLowerCase().includes(q));
+
+      const matchesSkill =
+        !skill ||
+        skill === "all" ||
+        mapped.skills.some((s) => s.toLowerCase() === skill);
+
+      return matchesQuery && matchesSkill;
+    })
+    .map((row) => {
+      const partner = Array.isArray(row.partners)
+        ? row.partners[0]
+        : row.partners;
+      return mapInternshipRow(row, partner);
+    });
 
   return ok(items);
 });
-

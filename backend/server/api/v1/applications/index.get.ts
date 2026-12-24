@@ -1,23 +1,58 @@
 import { defineEventHandler } from "h3";
-import { ok } from "../../../utils/response";
-import { getStore } from "../../../utils/store";
-import { requireAuth } from "../../../utils/supabase";
+import { mapApplicationRow } from "../../../utils/mappers";
+import { fail, ok } from "../../../utils/response";
+import { getSupabaseAdmin, requireAuth } from "../../../utils/supabase";
 
 export default defineEventHandler(async (event) => {
   const user = await requireAuth(event);
-  const store = getStore();
+  const supabase = getSupabaseAdmin(event);
 
-  const apps =
-    user.role === "student"
-      ? store.applications.filter((a) => a.studentId === user.id)
-      : user.role === "company"
-        ? store.applications.filter((a) => a.companyId === user.id)
-        : store.applications;
+  let query = supabase
+    .from("applications")
+    .select(
+      `
+      *,
+      internships!inner (
+        id,
+        title,
+        duration,
+        partner_id,
+        partners ( id, partner_name )
+      ),
+      interns ( id, full_name, email ),
+      performance_reviews ( * )
+    `
+    )
+    .order("created_at", { ascending: false });
 
-  const enriched = apps.map((app) => ({
-    ...app,
-    review: store.reviews.find((r) => r.applicationId === app.id) ?? null,
-  }));
+  if (user.role === "intern") {
+    query = query.eq("intern_id", user.id);
+  } else if (user.role === "partner") {
+    query = query.eq("internships.partner_id", user.id);
+  }
 
-  return ok(enriched);
+  const { data, error } = await query;
+  if (error) {
+    return fail(event, 500, error.message);
+  }
+
+  const items = (data ?? []).map((row) => {
+    const internship = Array.isArray(row.internships)
+      ? row.internships[0]
+      : row.internships;
+    const partner =
+      internship && "partners" in internship
+        ? Array.isArray(internship.partners)
+          ? internship.partners[0]
+          : internship.partners
+        : null;
+    const intern = Array.isArray(row.interns) ? row.interns[0] : row.interns;
+    const review = Array.isArray(row.performance_reviews)
+      ? row.performance_reviews[0] ?? null
+      : row.performance_reviews ?? null;
+
+    return mapApplicationRow(row, { internship, partner, intern, review });
+  });
+
+  return ok(items);
 });
