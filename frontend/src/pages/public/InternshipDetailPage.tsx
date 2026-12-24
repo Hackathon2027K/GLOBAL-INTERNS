@@ -5,9 +5,12 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  FileText,
   Home,
   Send,
   TrendingUp,
+  Upload,
 } from "lucide-react";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
@@ -24,7 +27,8 @@ export function InternshipDetailPage() {
   const [uploadedResumeRef, setUploadedResumeRef] = useState<string | null>(
     null
   );
-  const [useUploadedPdf, setUseUploadedPdf] = useState(false);
+  const [useUploadedPdf, setUseUploadedPdf] = useState(true);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [resumeUrl, setResumeUrl] = useState("");
@@ -64,7 +68,7 @@ export function InternshipDetailPage() {
           const ref = `storage://resumes/${p.resumePath}`;
           setUploadedResumeRef(ref);
           setUseUploadedPdf(true);
-        } else if (p.resumeUrl) {
+        } else if (p.resumeUrl && !p.resumeUrl.startsWith("storage://")) {
           setResumeUrl(p.resumeUrl);
         }
         if (p.githubUrl) setGithubUrl(p.githubUrl);
@@ -78,13 +82,70 @@ export function InternshipDetailPage() {
     };
   }, [id, user?.role]);
 
+  async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setError("Only PDF files (.pdf) are allowed for resume uploads.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Resume PDF must be 5 MB or smaller.");
+      return;
+    }
+
+    setUploadingPdf(true);
+    setError(null);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const comma = result.indexOf(",");
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("Could not read PDF file."));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await api.uploadInternResume({
+        fileName: file.name,
+        contentBase64: base64,
+      });
+      if (res.success && res.data?.resumeReference) {
+        setUploadedResumeRef(res.data.resumeReference);
+        setUseUploadedPdf(true);
+      } else {
+        setError(res.error || "Failed to upload PDF resume.");
+      }
+    } catch {
+      setError("Could not read the selected PDF file.");
+    } finally {
+      setUploadingPdf(false);
+    }
+  }
+
+  async function handleViewUploadedPdf() {
+    if (!user?.id) return;
+    const res = await api.getSignedResumeUrl(user.id);
+    if (res.success && res.data?.signedUrl) {
+      window.open(res.data.signedUrl, "_blank", "noopener,noreferrer");
+    } else {
+      setError(res.error || "Unable to open uploaded PDF resume.");
+    }
+  }
+
   async function handleApply(e: React.FormEvent) {
     e.preventDefault();
     if (!id) return;
     const finalResume =
       useUploadedPdf && uploadedResumeRef ? uploadedResumeRef : resumeUrl.trim();
     if (!finalResume) {
-      setError("Please upload a PDF resume in your Profile or enter a Resume URL.");
+      setError("Please upload your PDF resume or enter a Resume URL.");
       return;
     }
     setSubmitting(true);
@@ -290,43 +351,83 @@ export function InternshipDetailPage() {
                   Apply Now
                 </h2>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700">
-                    Resume *
-                  </label>
-                  {uploadedResumeRef && useUploadedPdf ? (
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                      <span className="inline-flex items-center gap-1.5 font-semibold">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        Using your uploaded private PDF resume from Profile
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setUseUploadedPdf(false)}
-                        className="font-bold text-teal-800 underline"
-                      >
-                        Use external URL instead
-                      </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Resume (PDF Upload or Link) *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setUseUploadedPdf((prev) => !prev)}
+                      className="text-[11px] font-semibold text-teal-700 hover:underline"
+                    >
+                      {useUploadedPdf
+                        ? "Use external URL instead"
+                        : "Upload PDF instead"}
+                    </button>
+                  </div>
+
+                  {useUploadedPdf ? (
+                    <div className="mt-1.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5">
+                      {uploadedResumeRef ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                            Private PDF Resume uploaded (Supabase Storage)
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleViewUploadedPdf()}
+                              className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              View PDF
+                            </button>
+                            <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800">
+                              <Upload className="h-3 w-3" />
+                              {uploadingPdf ? "Uploading..." : "Replace PDF"}
+                              <input
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                disabled={uploadingPdf}
+                                onChange={(e) => void handlePdfUpload(e)}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 text-xs text-zinc-600">
+                            <FileText className="h-4 w-4 shrink-0 text-teal-700" />
+                            <span>
+                              Upload your PDF resume (max 5 MB, stored privately
+                              for Partners you apply to).
+                            </span>
+                          </div>
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-teal-800">
+                            <Upload className="h-3.5 w-3.5" />
+                            {uploadingPdf ? "Uploading PDF..." : "Upload PDF"}
+                            <input
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              disabled={uploadingPdf}
+                              onChange={(e) => void handlePdfUpload(e)}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
                   ) : (
-                    <>
-                      <input
-                        type="url"
-                        required
-                        value={resumeUrl}
-                        onChange={(e) => setResumeUrl(e.target.value)}
-                        placeholder="https://drive.google.com/file/d/..."
-                        className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                      />
-                      {uploadedResumeRef && (
-                        <button
-                          type="button"
-                          onClick={() => setUseUploadedPdf(true)}
-                          className="mt-1 text-xs font-semibold text-teal-700 hover:underline"
-                        >
-                          Switch back to uploaded private PDF resume
-                        </button>
-                      )}
-                    </>
+                    <input
+                      type="url"
+                      required
+                      value={resumeUrl}
+                      onChange={(e) => setResumeUrl(e.target.value)}
+                      placeholder="https://drive.google.com/file/d/..."
+                      className="mt-1.5 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
                   )}
                 </div>
                 <div>
