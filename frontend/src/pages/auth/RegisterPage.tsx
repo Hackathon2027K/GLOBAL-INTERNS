@@ -4,8 +4,10 @@ import { Building2, Globe, GraduationCap } from "lucide-react";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
 import { AlertBanner } from "../../components/ui/AlertBanner";
+import { CountrySelect } from "../../components/ui/CountrySelect";
+import { PhoneInputWithOtp } from "../../components/ui/PhoneInputWithOtp";
 import { useAuth } from "../../context/AuthContext";
-import { COMPANY_SIZES, COUNTRIES } from "../../data/countries";
+import { COMMON_LANGUAGES, COMPANY_SIZES } from "../../data/countries";
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
@@ -23,15 +25,24 @@ export function RegisterPage() {
   const [role, setRole] = useState<"intern" | "partner">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Shared Global Location & Verified Phone state
   const [country, setCountry] = useState("India");
+  const [countryCode, setCountryCode] = useState("IN");
   const [city, setCity] = useState("");
-  const [phone, setPhone] = useState("");
+  const [timezone, setTimezone] = useState(detectedTz);
+  const [phoneCountryCode, setPhoneCountryCode] = useState("IN");
+  const [phoneNational, setPhoneNational] = useState("");
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [verifiedE164, setVerifiedE164] = useState("");
+  const [verifiedOtp, setVerifiedOtp] = useState("");
 
   // Intern fields
   const [fullName, setFullName] = useState("");
-  const [timezone, setTimezone] = useState(detectedTz);
+  const [preferredLanguage, setPreferredLanguage] = useState<string>("English");
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
+  const [graduationYear, setGraduationYear] = useState("2026");
   const [skillsText, setSkillsText] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
@@ -39,6 +50,7 @@ export function RegisterPage() {
   // Partner fields
   const [partnerName, setPartnerName] = useState("");
   const [contactName, setContactName] = useState("");
+  const [contactRole, setContactRole] = useState("");
   const [sector, setSector] = useState("Technology");
   const [companySize, setCompanySize] = useState<string>(COMPANY_SIZES[1]);
   const [registrationNumber, setRegistrationNumber] = useState("");
@@ -51,6 +63,14 @@ export function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!phoneVerified || !verifiedE164 || !verifiedOtp) {
+      setError(
+        "Please validate and verify your phone number with OTP (use 123456 in sandbox mode) before creating your account."
+      );
+      return;
+    }
+
     setLoading(true);
 
     const res =
@@ -60,12 +80,17 @@ export function RegisterPage() {
             email,
             password,
             country,
+            countryCode,
             city,
-            phone,
+            phone: verifiedE164,
+            phoneCountryCode,
+            phoneOtp: verifiedOtp,
             timezone,
+            preferredLanguage,
             fullName,
             university,
             degreeProgram,
+            graduationYear: graduationYear || undefined,
             skills: skillsText
               .split(",")
               .map((s) => s.trim())
@@ -78,10 +103,15 @@ export function RegisterPage() {
             email,
             password,
             country,
+            countryCode,
             city,
-            phone,
+            phone: verifiedE164,
+            phoneCountryCode,
+            phoneOtp: verifiedOtp,
+            timezone,
             partnerName,
             contactName,
+            contactRole: contactRole || undefined,
             sector,
             companySize,
             registrationNumber: registrationNumber || undefined,
@@ -147,12 +177,12 @@ export function RegisterPage() {
               </h1>
               <p className="mt-1 text-xs text-zinc-500">
                 {role === "intern"
-                  ? "Join international virtual internships from anywhere in the world."
-                  : "Register your organization. New partners require Admin approval before posting."}
+                  ? "Join structured international virtual internships from anywhere in the world."
+                  : "Register your organization globally. New partners require Admin approval before posting."}
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
-              <Globe className="h-3.5 w-3.5" /> International
+              <Globe className="h-3.5 w-3.5" /> Worldwide
             </span>
           </div>
 
@@ -177,43 +207,31 @@ export function RegisterPage() {
                     <label className="block text-xs font-semibold text-zinc-700">
                       Country *
                     </label>
-                    <select
-                      required
+                    <CountrySelect
+                      className="mt-1"
                       value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    >
-                      {COUNTRIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(name, meta) => {
+                        setCountry(name);
+                        setCountryCode(meta.code);
+                        if (!phoneVerified && meta.phoneSupported) {
+                          setPhoneCountryCode(meta.code);
+                        }
+                      }}
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      City
+                      City *
                     </label>
                     <input
                       type="text"
+                      required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Bengaluru / London"
-                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Phone / WhatsApp
-                    </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
@@ -229,10 +247,40 @@ export function RegisterPage() {
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Preferred Language
+                    </label>
+                    <select
+                      value={preferredLanguage}
+                      onChange={(e) => setPreferredLanguage(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    >
+                      {COMMON_LANGUAGES.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {lang}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
+                <PhoneInputWithOtp
+                  label="Phone / WhatsApp Number (OTP Verification Required) *"
+                  countryCode={phoneCountryCode}
+                  nationalNumber={phoneNational}
+                  onCountryCodeChange={setPhoneCountryCode}
+                  onNationalNumberChange={setPhoneNational}
+                  verified={phoneVerified}
+                  onVerifiedChange={(ok, e164, otp) => {
+                    setPhoneVerified(ok);
+                    setVerifiedE164(e164);
+                    setVerifiedOtp(otp);
+                  }}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-1">
                     <label className="block text-xs font-semibold text-zinc-700">
                       University / College *
                     </label>
@@ -247,13 +295,27 @@ export function RegisterPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Degree / Year
+                      Degree Program
                     </label>
                     <input
                       type="text"
                       value={degreeProgram}
                       onChange={(e) => setDegreeProgram(e.target.value)}
                       placeholder="B.Tech CS — Year 3"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Graduation Year
+                    </label>
+                    <input
+                      type="number"
+                      min={2020}
+                      max={2035}
+                      value={graduationYear}
+                      onChange={(e) => setGraduationYear(e.target.value)}
+                      placeholder="2027"
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
@@ -317,7 +379,7 @@ export function RegisterPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Contact Person *
+                      Primary Contact Person *
                     </label>
                     <input
                       type="text"
@@ -333,27 +395,27 @@ export function RegisterPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Country *
+                      HQ Country *
                     </label>
-                    <select
-                      required
+                    <CountrySelect
+                      className="mt-1"
                       value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                    >
-                      {COUNTRIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(name, meta) => {
+                        setCountry(name);
+                        setCountryCode(meta.code);
+                        if (!phoneVerified && meta.phoneSupported) {
+                          setPhoneCountryCode(meta.code);
+                        }
+                      }}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      City / HQ
+                      City / HQ *
                     </label>
                     <input
                       type="text"
+                      required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Singapore / Austin"
@@ -362,19 +424,45 @@ export function RegisterPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Business Phone
+                      HQ Time Zone
                     </label>
                     <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+1 415 555 0199"
+                      type="text"
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      placeholder="UTC / America/New_York"
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                 </div>
 
+                <PhoneInputWithOtp
+                  label="Business Phone (OTP Verification Required) *"
+                  countryCode={phoneCountryCode}
+                  nationalNumber={phoneNational}
+                  onCountryCodeChange={setPhoneCountryCode}
+                  onNationalNumberChange={setPhoneNational}
+                  verified={phoneVerified}
+                  onVerifiedChange={(ok, e164, otp) => {
+                    setPhoneVerified(ok);
+                    setVerifiedE164(e164);
+                    setVerifiedOtp(otp);
+                  }}
+                />
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Contact Title / Role
+                    </label>
+                    <input
+                      type="text"
+                      value={contactRole}
+                      onChange={(e) => setContactRole(e.target.value)}
+                      placeholder="HR Lead / CTO"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
                       Industry / Sector *
@@ -404,6 +492,21 @@ export function RegisterPage() {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Official Website
+                    </label>
+                    <input
+                      type="url"
+                      value={websiteUrl}
+                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      placeholder="https://partner.com"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
                       Reg. / Tax ID (Optional)
@@ -412,23 +515,10 @@ export function RegisterPage() {
                       type="text"
                       value={registrationNumber}
                       onChange={(e) => setRegistrationNumber(e.target.value)}
-                      placeholder="CIN / EIN / VAT"
+                      placeholder="CIN / EIN / VAT / ACN"
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-700">
-                    Official Website
-                  </label>
-                  <input
-                    type="url"
-                    value={websiteUrl}
-                    onChange={(e) => setWebsiteUrl(e.target.value)}
-                    placeholder="https://partner.com"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-                  />
                 </div>
 
                 <div>
@@ -488,14 +578,16 @@ export function RegisterPage() {
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-60"
+              disabled={loading || !phoneVerified}
+              className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading
                 ? "Creating account..."
-                : role === "intern"
-                  ? "Sign up as Global Intern"
-                  : "Register Partner (Pending Admin Approval)"}
+                : !phoneVerified
+                  ? "Verify Phone OTP to Continue"
+                  : role === "intern"
+                    ? "Sign up as Global Intern"
+                    : "Register Partner (Pending Admin Approval)"}
             </button>
           </form>
 

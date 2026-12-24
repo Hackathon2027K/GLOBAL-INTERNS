@@ -1,5 +1,9 @@
 import { defineEventHandler, readBody } from "h3";
 import { isMissingSchemaColumnError } from "../../../utils/mappers";
+import {
+  SANDBOX_PHONE_OTP,
+  validateInternationalPhone,
+} from "../../../utils/phone";
 import { fail, ok } from "../../../utils/response";
 import {
   createEphemeralSupabaseClient,
@@ -13,14 +17,20 @@ export default defineEventHandler(async (event) => {
     fullName?: string;
     partnerName?: string;
     contactName?: string;
+    contactRole?: string;
     email?: string;
     password?: string;
     country?: string;
+    countryCode?: string;
     city?: string;
     phone?: string;
+    phoneCountryCode?: string;
+    phoneOtp?: string;
     timezone?: string;
+    preferredLanguage?: string;
     university?: string;
     degreeProgram?: string;
+    graduationYear?: number | string;
     skills?: string[];
     githubUrl?: string;
     linkedinUrl?: string;
@@ -43,6 +53,7 @@ export default defineEventHandler(async (event) => {
   const email = body?.email?.trim().toLowerCase() ?? "";
   const password = body?.password?.trim() ?? "";
   const country = body?.country?.trim() ?? "";
+  const countryCode = body?.countryCode?.trim().toUpperCase() || null;
 
   if (!email || password.length < 6) {
     return fail(
@@ -54,6 +65,22 @@ export default defineEventHandler(async (event) => {
 
   if (!country) {
     return fail(event, 400, "Country is required for global registration.");
+  }
+
+  const phoneCheck = validateInternationalPhone(
+    body?.phone ?? "",
+    body?.phoneCountryCode || body?.countryCode
+  );
+  if (!phoneCheck.valid) {
+    return fail(event, 400, phoneCheck.error);
+  }
+
+  if ((body?.phoneOtp ?? "").trim() !== SANDBOX_PHONE_OTP) {
+    return fail(
+      event,
+      400,
+      "Please verify your phone number with OTP (use 123456 in sandbox mode) before registering."
+    );
   }
 
   if (role === "intern" && (!body.fullName?.trim() || !body.university?.trim())) {
@@ -85,6 +112,9 @@ export default defineEventHandler(async (event) => {
         full_name:
           role === "intern" ? body.fullName?.trim() : body.partnerName?.trim(),
         country,
+        country_code: countryCode,
+        phone: phoneCheck.e164,
+        phone_verified: true,
       },
     });
 
@@ -96,6 +126,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const userId = created.user.id;
+  const parsedGradYear = body.graduationYear
+    ? Number.parseInt(String(body.graduationYear), 10)
+    : null;
+  const validGradYear =
+    parsedGradYear && parsedGradYear >= 1990 && parsedGradYear <= 2040
+      ? parsedGradYear
+      : null;
 
   if (role === "intern") {
     const fullRow = {
@@ -103,17 +140,39 @@ export default defineEventHandler(async (event) => {
       full_name: body.fullName!.trim(),
       email,
       country,
+      country_code: countryCode,
       city: body.city?.trim() || null,
-      phone: body.phone?.trim() || null,
+      phone: phoneCheck.e164,
+      phone_verified: true,
       timezone: body.timezone?.trim() || null,
+      preferred_language: body.preferredLanguage?.trim() || null,
       university: body.university!.trim(),
       degree_program: body.degreeProgram?.trim() || null,
+      graduation_year: validGradYear,
       skills: Array.isArray(body.skills) ? body.skills : [],
       github_url: body.githubUrl?.trim() || null,
       linkedin_url: body.linkedinUrl?.trim() || null,
     };
 
     let { error: insertError } = await supabase.from("interns").insert(fullRow);
+
+    if (insertError && isMissingSchemaColumnError(insertError)) {
+      const retry = await supabase.from("interns").insert({
+        id: userId,
+        full_name: body.fullName!.trim(),
+        email,
+        country,
+        city: body.city?.trim() || null,
+        phone: phoneCheck.e164,
+        timezone: body.timezone?.trim() || null,
+        university: body.university!.trim(),
+        degree_program: body.degreeProgram?.trim() || null,
+        skills: Array.isArray(body.skills) ? body.skills : [],
+        github_url: body.githubUrl?.trim() || null,
+        linkedin_url: body.linkedinUrl?.trim() || null,
+      });
+      insertError = retry.error;
+    }
 
     if (insertError && isMissingSchemaColumnError(insertError)) {
       const retry = await supabase.from("interns").insert({
@@ -137,10 +196,14 @@ export default defineEventHandler(async (event) => {
       id: userId,
       partner_name: body.partnerName!.trim(),
       contact_name: body.contactName!.trim(),
+      contact_role: body.contactRole?.trim() || null,
       email,
       country,
+      country_code: countryCode,
       city: body.city?.trim() || null,
-      phone: body.phone?.trim() || null,
+      phone: phoneCheck.e164,
+      phone_verified: true,
+      timezone: body.timezone?.trim() || null,
       sector: body.sector!.trim(),
       company_size: body.companySize?.trim() || null,
       registration_number: body.registrationNumber?.trim() || null,
@@ -155,6 +218,28 @@ export default defineEventHandler(async (event) => {
     let { error: insertError } = await supabase
       .from("partners")
       .insert(fullRow);
+
+    if (insertError && isMissingSchemaColumnError(insertError)) {
+      const retry = await supabase.from("partners").insert({
+        id: userId,
+        partner_name: body.partnerName!.trim(),
+        contact_name: body.contactName!.trim(),
+        email,
+        country,
+        city: body.city?.trim() || null,
+        phone: phoneCheck.e164,
+        sector: body.sector!.trim(),
+        company_size: body.companySize?.trim() || null,
+        registration_number: body.registrationNumber?.trim() || null,
+        website_url: body.websiteUrl?.trim() || null,
+        description: body.description?.trim() || null,
+        approval_status: "pending",
+        subscription_plan: "free",
+        subscription_status: "active",
+        subscription_post_limit: 5,
+      });
+      insertError = retry.error;
+    }
 
     if (insertError && isMissingSchemaColumnError(insertError)) {
       const retry = await supabase.from("partners").insert({

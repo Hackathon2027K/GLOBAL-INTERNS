@@ -28,8 +28,9 @@ import {
   type AlertVariant,
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
+import { CountrySelect } from "../../components/ui/CountrySelect";
 import { useAuth } from "../../context/AuthContext";
-import { COMPANY_SIZES, COUNTRIES } from "../../data/countries";
+import { COMPANY_SIZES } from "../../data/countries";
 import { api } from "../../services/api";
 import type { Application, Internship, PartnerAccount } from "../../types";
 
@@ -1033,13 +1034,11 @@ export function PartnerDashboardPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700">Country *</label>
-                  <select value={pCountry} onChange={(e) => setPCountry(e.target.value)} className={inputCls}>
-                    {COUNTRIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                  <CountrySelect
+                    className="mt-1"
+                    value={pCountry}
+                    onChange={(name) => setPCountry(name)}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700">City / HQ</label>

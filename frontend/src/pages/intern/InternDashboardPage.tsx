@@ -26,8 +26,8 @@ import {
   type AlertMessage,
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
+import { CountrySelect } from "../../components/ui/CountrySelect";
 import { useAuth } from "../../context/AuthContext";
-import { COUNTRIES } from "../../data/countries";
 import { api } from "../../services/api";
 import type { Application, ApplicationStatus, InternRecord } from "../../types";
 
@@ -736,17 +736,11 @@ export function InternDashboardPage() {
                     <label className="block text-xs font-semibold text-zinc-700">
                       Country *
                     </label>
-                    <select
+                    <CountrySelect
+                      className="mt-1"
                       value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    >
-                      {COUNTRIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(name) => setCountry(name)}
+                    />
                   </div>
                 </div>
 

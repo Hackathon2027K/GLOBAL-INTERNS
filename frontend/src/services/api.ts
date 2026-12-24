@@ -227,17 +227,23 @@ export const api = {
     email: string;
     password: string;
     country: string;
+    countryCode?: string;
     city?: string;
-    phone?: string;
+    phone: string;
+    phoneCountryCode?: string;
+    phoneOtp: string;
     timezone?: string;
+    preferredLanguage?: string;
     fullName?: string;
     university?: string;
     degreeProgram?: string;
+    graduationYear?: number | string;
     skills?: string[];
     githubUrl?: string;
     linkedinUrl?: string;
     partnerName?: string;
     contactName?: string;
+    contactRole?: string;
     sector?: string;
     companySize?: string;
     registrationNumber?: string;
@@ -245,6 +251,34 @@ export const api = {
     description?: string;
   }) {
     return request<AuthSessionPayload>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  sendPhoneOtp(payload: { phone: string; countryCode?: string }) {
+    return request<{
+      sent: boolean;
+      phoneE164: string;
+      formatted: string;
+      expiresInSeconds: number;
+      sandboxNote: string;
+    }>("/auth/phone/send-otp", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  verifyPhoneOtp(payload: {
+    phone: string;
+    countryCode?: string;
+    otp: string;
+  }) {
+    return request<{
+      verified: boolean;
+      phoneE164: string;
+      formatted: string;
+    }>("/auth/phone/verify-otp", {
       method: "POST",
       body: JSON.stringify(payload),
     });
