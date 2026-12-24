@@ -372,7 +372,7 @@ export function InternshipDetailPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
                             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                            Private PDF Resume uploaded (Supabase Storage)
+                            Resume (PDF) attached
                           </span>
                           <div className="flex items-center gap-2">
                             <button
@@ -381,11 +381,11 @@ export function InternshipDetailPage() {
                               className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
                             >
                               <ExternalLink className="h-3 w-3" />
-                              View PDF
+                              View
                             </button>
                             <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800">
                               <Upload className="h-3 w-3" />
-                              {uploadingPdf ? "Uploading..." : "Replace PDF"}
+                              {uploadingPdf ? "Uploading..." : "Replace"}
                               <input
                                 type="file"
                                 accept="application/pdf,.pdf"
@@ -401,8 +401,8 @@ export function InternshipDetailPage() {
                           <div className="flex items-center gap-2 text-xs text-zinc-600">
                             <FileText className="h-4 w-4 shrink-0 text-teal-700" />
                             <span>
-                              Upload your PDF resume (max 5 MB, stored privately
-                              for Partners you apply to).
+                              Upload your resume in PDF format (max 5 MB). Only
+                              shared with partners you apply to.
                             </span>
                           </div>
                           <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-teal-800">

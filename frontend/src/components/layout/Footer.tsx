@@ -36,10 +36,10 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-zinc-800 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-zinc-400">
-            Global Interns — Structured Virtual Internship Platform (Prototype).
+            © {new Date().getFullYear()} Global Interns. All rights reserved.
           </p>
           <p className="text-xs text-zinc-500">
-            React (Vite) + Nuxt 3 Headless REST API + Supabase
+            Structured Virtual Internships Worldwide
           </p>
         </div>
       </div>
