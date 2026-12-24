@@ -95,7 +95,7 @@ export function PhoneInputWithOtp({
         e164: "",
         formatted: "",
         touched: true,
-        reason: `Invalid mobile number for ${selectedCountry.name} (${selectedCountry.dialCode}).`,
+        reason: `Invalid mobile number for ${selectedCountry.name}. Please enter a valid mobile number.`,
       };
     }
 
@@ -106,8 +106,7 @@ export function PhoneInputWithOtp({
         e164: "",
         formatted: "",
         touched: true,
-        reason:
-          "Only mobile numbers are allowed (landline, fixed-line, or toll-free numbers are not accepted).",
+        reason: `Only mobile numbers are allowed for ${selectedCountry.name}. Landline numbers are not accepted.`,
       };
     }
 
@@ -139,21 +138,30 @@ export function PhoneInputWithOtp({
   }, [dropdownOpen]);
 
   function resetVerification() {
+    if (otpFeedback) {
+      setOtpFeedback(null);
+    }
     if (verified || otpSent) {
       setOtpSent(false);
       setOtpInput("");
-      setOtpFeedback(null);
       onVerifiedChange(false, "", "");
     }
   }
 
   async function handleSendOtp() {
+    if (!nationalNumber.trim()) {
+      setOtpFeedback({
+        type: "danger",
+        text: `Please enter a valid mobile number for ${selectedCountry.name}.`,
+      });
+      return;
+    }
     if (!validation.valid) {
       setOtpFeedback({
         type: "danger",
         text:
           validation.reason ||
-          `Enter a valid ${selectedCountry.name} mobile number first.`,
+          `Invalid mobile number for ${selectedCountry.name}.`,
       });
       return;
     }
@@ -314,7 +322,7 @@ export function PhoneInputWithOtp({
         ) : (
           <button
             type="button"
-            disabled={!validation.valid || sendingOtp}
+            disabled={sendingOtp}
             onClick={() => void handleSendOtp()}
             className="shrink-0 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -326,27 +334,6 @@ export function PhoneInputWithOtp({
           </button>
         )}
       </div>
-
-      {/* Live mobile validation status */}
-      {!verified && validation.touched && (
-        <p
-          className={`flex items-center gap-1.5 text-[11px] font-medium ${
-            validation.valid ? "text-emerald-700" : "text-rose-600"
-          }`}
-        >
-          {validation.valid ? (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              Valid mobile number: {validation.formatted}
-            </>
-          ) : (
-            <>
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              {validation.reason}
-            </>
-          )}
-        </p>
-      )}
 
       {/* OTP Input Box */}
       {otpSent && !verified && (
@@ -385,7 +372,7 @@ export function PhoneInputWithOtp({
       {/* Feedback Banner */}
       {otpFeedback && (
         <p
-          className={`text-[11px] font-semibold ${
+          className={`flex items-center gap-1.5 text-[11px] font-semibold ${
             otpFeedback.type === "danger"
               ? "text-rose-600"
               : otpFeedback.type === "success"
@@ -393,7 +380,13 @@ export function PhoneInputWithOtp({
                 : "text-teal-700"
           }`}
         >
-          {otpFeedback.text}
+          {otpFeedback.type === "danger" && (
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          )}
+          {otpFeedback.type === "success" && (
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>{otpFeedback.text}</span>
         </p>
       )}
     </div>
