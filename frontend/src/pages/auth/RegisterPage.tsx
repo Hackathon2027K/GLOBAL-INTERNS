@@ -6,6 +6,10 @@ import { Navbar } from "../../components/layout/Navbar";
 import { AlertBanner } from "../../components/ui/AlertBanner";
 import { CountrySelect } from "../../components/ui/CountrySelect";
 import { PhoneInputWithOtp } from "../../components/ui/PhoneInputWithOtp";
+import {
+  TimezoneSelect,
+  getDefaultTimezoneForCountry,
+} from "../../components/ui/TimezoneSelect";
 import { useAuth } from "../../context/AuthContext";
 import { COMMON_LANGUAGES, COMPANY_SIZES } from "../../data/countries";
 
@@ -17,11 +21,6 @@ export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const detectedTz =
-    typeof Intl !== "undefined"
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : "UTC";
-
   const [role, setRole] = useState<"intern" | "partner">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +29,9 @@ export function RegisterPage() {
   const [country, setCountry] = useState("India");
   const [countryCode, setCountryCode] = useState("IN");
   const [city, setCity] = useState("");
-  const [timezone, setTimezone] = useState(detectedTz);
+  const [timezone, setTimezone] = useState(() =>
+    getDefaultTimezoneForCountry("IN")
+  );
   const [phoneCountryCode, setPhoneCountryCode] = useState("IN");
   const [phoneNational, setPhoneNational] = useState("");
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -213,6 +214,7 @@ export function RegisterPage() {
                       onChange={(name, meta) => {
                         setCountry(name);
                         setCountryCode(meta.code);
+                        setTimezone(getDefaultTimezoneForCountry(meta.code));
                         if (!phoneVerified && meta.phoneSupported) {
                           setPhoneCountryCode(meta.code);
                         }
@@ -239,12 +241,11 @@ export function RegisterPage() {
                     <label className="block text-xs font-semibold text-zinc-700">
                       Time Zone
                     </label>
-                    <input
-                      type="text"
+                    <TimezoneSelect
+                      className="mt-1"
+                      countryCode={countryCode}
                       value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      placeholder="Asia/Kolkata"
-                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                      onChange={setTimezone}
                     />
                   </div>
                   <div>
@@ -403,6 +404,7 @@ export function RegisterPage() {
                       onChange={(name, meta) => {
                         setCountry(name);
                         setCountryCode(meta.code);
+                        setTimezone(getDefaultTimezoneForCountry(meta.code));
                         if (!phoneVerified && meta.phoneSupported) {
                           setPhoneCountryCode(meta.code);
                         }
@@ -426,12 +428,11 @@ export function RegisterPage() {
                     <label className="block text-xs font-semibold text-zinc-700">
                       HQ Time Zone
                     </label>
-                    <input
-                      type="text"
+                    <TimezoneSelect
+                      className="mt-1"
+                      countryCode={countryCode}
                       value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      placeholder="UTC / America/New_York"
-                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                      onChange={setTimezone}
                     />
                   </div>
                 </div>

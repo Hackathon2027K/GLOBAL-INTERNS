@@ -27,7 +27,12 @@ import {
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { CountrySelect } from "../../components/ui/CountrySelect";
+import {
+  TimezoneSelect,
+  getDefaultTimezoneForCountry,
+} from "../../components/ui/TimezoneSelect";
 import { useAuth } from "../../context/AuthContext";
+import { findCountryByName } from "../../data/countries";
 import { api } from "../../services/api";
 import type { Application, ApplicationStatus, InternRecord } from "../../types";
 
@@ -739,7 +744,10 @@ export function InternDashboardPage() {
                     <CountrySelect
                       className="mt-1"
                       value={country}
-                      onChange={(name) => setCountry(name)}
+                      onChange={(name, meta) => {
+                        setCountry(name);
+                        setTimezone(getDefaultTimezoneForCountry(meta.code));
+                      }}
                     />
                   </div>
                 </div>
@@ -771,11 +779,11 @@ export function InternDashboardPage() {
                     <label className="block text-xs font-semibold text-zinc-700">
                       Time Zone
                     </label>
-                    <input
-                      type="text"
+                    <TimezoneSelect
+                      className="mt-1 rounded-xl text-xs"
+                      countryCode={findCountryByName(country)?.code}
                       value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                      onChange={setTimezone}
                     />
                   </div>
                 </div>
