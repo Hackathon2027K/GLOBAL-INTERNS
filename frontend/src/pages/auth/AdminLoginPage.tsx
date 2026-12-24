@@ -1,14 +1,21 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ShieldCheck } from "lucide-react";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
+import { AlertBanner } from "../../components/ui/AlertBanner";
 import { useAuth } from "../../context/AuthContext";
 
 export function AdminLoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
+  const [sessionExpired, setSessionExpired] = useState(
+    () =>
+      searchParams.get("expired") === "1" ||
+      sessionStorage.getItem("gi_session_expired") === "1"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -17,6 +24,7 @@ export function AdminLoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSessionExpired(false);
     setLoading(true);
     const res = await login(email, password, "admin");
     setLoading(false);
@@ -48,6 +56,23 @@ export function AdminLoginPage() {
               </p>
             </div>
           </div>
+
+          {sessionExpired && (
+            <div className="mt-4">
+              <AlertBanner
+                alert={{
+                  variant: "warning",
+                  title: "Session Expired",
+                  message:
+                    "Your admin session has expired. Please sign in again.",
+                }}
+                onDismiss={() => {
+                  sessionStorage.removeItem("gi_session_expired");
+                  setSessionExpired(false);
+                }}
+              />
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>

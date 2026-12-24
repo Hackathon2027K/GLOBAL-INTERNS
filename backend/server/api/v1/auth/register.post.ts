@@ -192,6 +192,8 @@ export default defineEventHandler(async (event) => {
   return ok(
     {
       token: signInData.session.access_token,
+      refreshToken: signInData.session.refresh_token,
+      expiresAt: signInData.session.expires_at,
       user,
     },
     event,

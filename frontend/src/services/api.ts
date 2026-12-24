@@ -15,11 +15,155 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD ? "/api/v1" : "http://localhost:3000/api/v1");
 
+export interface AuthSessionPayload {
+  token: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  user: AuthUser;
+}
+
+interface AuthEventHandlers {
+  onSessionRefreshed?: (session: AuthSessionPayload) => void;
+  onSessionExpired?: () => void;
+}
+
+let authHandlers: AuthEventHandlers = {};
+let inflightRefresh: Promise<string | null> | null = null;
+
+export function setAuthEventHandlers(handlers: AuthEventHandlers) {
+  authHandlers = handlers;
+}
+
+export function isJwtExpired(token: string, bufferSeconds = 60): boolean {
+  const storedExp = Number(localStorage.getItem("gi_expires_at") || "0");
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (storedExp > 0) {
+    return nowSec >= storedExp - bufferSeconds;
+  }
+
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    if (typeof payload.exp !== "number") return false;
+    return nowSec >= payload.exp - bufferSeconds;
+  } catch {
+    return true;
+  }
+}
+
+export function clearStoredAuth(markExpired = false) {
+  if (markExpired) {
+    try {
+      const rawUser = localStorage.getItem("gi_user");
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser) as { role?: UserRole };
+        if (parsed.role) {
+          sessionStorage.setItem("gi_expired_role", parsed.role);
+        }
+      }
+      sessionStorage.setItem("gi_session_expired", "1");
+    } catch {
+      // ignore storage errors
+    }
+  }
+  localStorage.removeItem("gi_token");
+  localStorage.removeItem("gi_refresh_token");
+  localStorage.removeItem("gi_expires_at");
+  localStorage.removeItem("gi_user");
+}
+
+export async function refreshSessionSingleFlight(): Promise<string | null> {
+  if (inflightRefresh) return inflightRefresh;
+
+  inflightRefresh = (async () => {
+    const refreshToken = localStorage.getItem("gi_refresh_token");
+    if (!refreshToken) {
+      clearStoredAuth(true);
+      authHandlers.onSessionExpired?.();
+      return null;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+      const json = (await res.json()) as ApiResponse<AuthSessionPayload>;
+      if (!res.ok || !json.success || !json.data?.token) {
+        clearStoredAuth(true);
+        authHandlers.onSessionExpired?.();
+        return null;
+      }
+
+      const session = json.data;
+      localStorage.setItem("gi_token", session.token);
+      if (session.refreshToken) {
+        localStorage.setItem("gi_refresh_token", session.refreshToken);
+      }
+      if (session.expiresAt) {
+        localStorage.setItem("gi_expires_at", String(session.expiresAt));
+      }
+      if (session.user) {
+        localStorage.setItem("gi_user", JSON.stringify(session.user));
+      }
+      authHandlers.onSessionRefreshed?.(session);
+      return session.token;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    inflightRefresh = null;
+  });
+
+  return inflightRefresh;
+}
+
+function isPublicAuthPath(path: string): boolean {
+  return (
+    path === "/auth/login" ||
+    path === "/auth/register" ||
+    path === "/auth/refresh"
+  );
+}
+
+function isPublicReadPath(path: string, method: string): boolean {
+  if (method.toUpperCase() !== "GET") return false;
+  if (path === "/health") return true;
+  if (path === "/internships" || path.startsWith("/internships?")) return true;
+  if (path.startsWith("/internships/") && path !== "/internships/mine") return true;
+  return false;
+}
+
 async function request<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  hasRetried = false
 ): Promise<ApiResponse<T>> {
-  const token = await getBearerToken();
+  const method = (options.method || "GET").toUpperCase();
+  const skipAuth = isPublicAuthPath(path);
+  let token: string | null = skipAuth ? null : await getBearerToken();
+
+  // Proactively refresh near-expired / expired JWTs BEFORE sending requests
+  if (token && isJwtExpired(token, 60)) {
+    const refreshed = await refreshSessionSingleFlight();
+    if (refreshed) {
+      token = refreshed;
+    } else if (isPublicReadPath(path, method)) {
+      // Still allow browsing public internships without a token
+      token = null;
+    } else {
+      return {
+        success: false,
+        data: null,
+        error: "Your session has expired. Please sign in again.",
+      };
+    }
+  }
+
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
   if (token) {
@@ -31,6 +175,20 @@ async function request<T>(
       ...options,
       headers,
     });
+
+    // Reactive single retry if backend still rejects token with 401
+    if (response.status === 401 && !skipAuth && token && !hasRetried) {
+      const refreshed = await refreshSessionSingleFlight();
+      if (refreshed) {
+        return request<T>(path, options, true);
+      }
+      return {
+        success: false,
+        data: null,
+        error: "Your session has expired. Please sign in again.",
+      };
+    }
+
     const json = (await response.json()) as ApiResponse<T> & {
       statusMessage?: string;
       message?: string;
@@ -58,7 +216,7 @@ async function request<T>(
 
 export const api = {
   login(payload: { email: string; password: string; expectedRole: UserRole }) {
-    return request<{ token: string; user: AuthUser }>("/auth/login", {
+    return request<AuthSessionPayload>("/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -86,7 +244,7 @@ export const api = {
     websiteUrl?: string;
     description?: string;
   }) {
-    return request<{ token: string; user: AuthUser }>("/auth/register", {
+    return request<AuthSessionPayload>("/auth/register", {
       method: "POST",
       body: JSON.stringify(payload),
     });

@@ -1,15 +1,24 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, Building2, GraduationCap } from "lucide-react";
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
+import { AlertBanner } from "../../components/ui/AlertBanner";
 import { useAuth } from "../../context/AuthContext";
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [role, setRole] = useState<"intern" | "partner">("intern");
+  const initialRole =
+    searchParams.get("role") === "partner" ? "partner" : "intern";
+  const [role, setRole] = useState<"intern" | "partner">(initialRole);
+  const [sessionExpired, setSessionExpired] = useState(
+    () =>
+      searchParams.get("expired") === "1" ||
+      sessionStorage.getItem("gi_session_expired") === "1"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +27,7 @@ export function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSessionExpired(false);
     setLoading(true);
     const res = await login(email, password, role);
     setLoading(false);
@@ -75,6 +85,23 @@ export function LoginPage() {
           <p className="mt-1 text-xs text-zinc-500">
             Sign in with your {role} credentials.
           </p>
+
+          {sessionExpired && (
+            <div className="mt-4">
+              <AlertBanner
+                alert={{
+                  variant: "warning",
+                  title: "Session Expired",
+                  message:
+                    "Your session has expired. Please sign in again to continue.",
+                }}
+                onDismiss={() => {
+                  sessionStorage.removeItem("gi_session_expired");
+                  setSessionExpired(false);
+                }}
+              />
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>

@@ -65,6 +65,8 @@ export default defineEventHandler(async (event) => {
 
   return ok({
     token: data.session.access_token,
+    refreshToken: data.session.refresh_token,
+    expiresAt: data.session.expires_at,
     user: profile,
   });
 });
