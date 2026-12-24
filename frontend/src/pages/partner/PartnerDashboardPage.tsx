@@ -1045,7 +1045,7 @@ export function PartnerDashboardPage() {
                   <input value={pCity} onChange={(e) => setPCity(e.target.value)} className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700">Business Phone</label>
+                  <label className="block text-xs font-semibold text-zinc-700">Mobile Number</label>
                   <input value={pPhone} onChange={(e) => setPPhone(e.target.value)} className={inputCls} />
                 </div>
               </div>

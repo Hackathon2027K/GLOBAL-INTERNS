@@ -758,7 +758,7 @@ export function InternDashboardPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Phone / WhatsApp
+                      Mobile Number
                     </label>
                     <input
                       type="tel"

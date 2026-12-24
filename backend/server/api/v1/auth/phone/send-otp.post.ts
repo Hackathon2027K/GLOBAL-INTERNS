@@ -19,3 +19,4 @@ export default defineEventHandler(async (event) => {
     sandboxNote: "Sandbox verification mode: enter OTP 123456.",
   });
 });
+

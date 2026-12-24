@@ -66,7 +66,7 @@ export function RegisterPage() {
 
     if (!phoneVerified || !verifiedE164 || !verifiedOtp) {
       setError(
-        "Please validate and verify your phone number with OTP (use 123456 in sandbox mode) before creating your account."
+        "Please enter a valid mobile number and verify it with OTP (use 123456 in sandbox mode) before creating your account."
       );
       return;
     }
@@ -266,7 +266,7 @@ export function RegisterPage() {
                 </div>
 
                 <PhoneInputWithOtp
-                  label="Phone / WhatsApp Number (OTP Verification Required) *"
+                  label="Mobile Number (OTP Verification Required) *"
                   countryCode={phoneCountryCode}
                   nationalNumber={phoneNational}
                   onCountryCodeChange={setPhoneCountryCode}
@@ -437,7 +437,7 @@ export function RegisterPage() {
                 </div>
 
                 <PhoneInputWithOtp
-                  label="Business Phone (OTP Verification Required) *"
+                  label="Mobile Number (OTP Verification Required) *"
                   countryCode={phoneCountryCode}
                   nationalNumber={phoneNational}
                   onCountryCodeChange={setPhoneCountryCode}
@@ -584,7 +584,7 @@ export function RegisterPage() {
               {loading
                 ? "Creating account..."
                 : !phoneVerified
-                  ? "Verify Phone OTP to Continue"
+                  ? "Verify Mobile OTP to Continue"
                   : role === "intern"
                     ? "Sign up as Global Intern"
                     : "Register Partner (Pending Admin Approval)"}

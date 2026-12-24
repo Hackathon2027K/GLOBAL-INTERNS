@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   parsePhoneNumberFromString,
   type CountryCode,
-} from "libphonenumber-js";
+} from "libphonenumber-js/max";
 import {
   AlertCircle,
   CheckCircle2,
@@ -35,7 +35,7 @@ export function PhoneInputWithOtp({
   onNationalNumberChange,
   verified,
   onVerifiedChange,
-  label = "Phone / WhatsApp Number *",
+  label = "Mobile Number *",
 }: PhoneInputWithOtpProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,11 +70,17 @@ export function PhoneInputWithOtp({
     );
   }, [query]);
 
-  // Real-time international phone validation via libphonenumber-js
+  // Real-time international MOBILE-ONLY validation via libphonenumber-js/max
   const validation = useMemo(() => {
     const raw = nationalNumber.trim();
     if (!raw) {
-      return { valid: false, e164: "", formatted: "", touched: false };
+      return {
+        valid: false,
+        e164: "",
+        formatted: "",
+        touched: false,
+        reason: "",
+      };
     }
     const candidate = raw.startsWith("+")
       ? raw
@@ -83,15 +89,35 @@ export function PhoneInputWithOtp({
       candidate,
       selectedCountry.code as CountryCode
     );
-    if (parsed && parsed.isValid()) {
+    if (!parsed || !parsed.isValid()) {
       return {
-        valid: true,
-        e164: parsed.number,
-        formatted: parsed.formatInternational(),
+        valid: false,
+        e164: "",
+        formatted: "",
         touched: true,
+        reason: `Invalid mobile number for ${selectedCountry.name} (${selectedCountry.dialCode}).`,
       };
     }
-    return { valid: false, e164: "", formatted: "", touched: true };
+
+    const numType = parsed.getType();
+    if (numType !== "MOBILE" && numType !== "FIXED_LINE_OR_MOBILE") {
+      return {
+        valid: false,
+        e164: "",
+        formatted: "",
+        touched: true,
+        reason:
+          "Only mobile numbers are allowed (landline, fixed-line, or toll-free numbers are not accepted).",
+      };
+    }
+
+    return {
+      valid: true,
+      e164: parsed.number,
+      formatted: parsed.formatInternational(),
+      touched: true,
+      reason: "",
+    };
   }, [nationalNumber, selectedCountry]);
 
   useEffect(() => {
@@ -125,7 +151,9 @@ export function PhoneInputWithOtp({
     if (!validation.valid) {
       setOtpFeedback({
         type: "danger",
-        text: `Enter a valid ${selectedCountry.name} phone number first.`,
+        text:
+          validation.reason ||
+          `Enter a valid ${selectedCountry.name} mobile number first.`,
       });
       return;
     }
@@ -299,7 +327,7 @@ export function PhoneInputWithOtp({
         )}
       </div>
 
-      {/* Live phone validation status */}
+      {/* Live mobile validation status */}
       {!verified && validation.touched && (
         <p
           className={`flex items-center gap-1.5 text-[11px] font-medium ${
@@ -309,13 +337,12 @@ export function PhoneInputWithOtp({
           {validation.valid ? (
             <>
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              Valid number: {validation.formatted}
+              Valid mobile number: {validation.formatted}
             </>
           ) : (
             <>
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              Invalid phone number for {selectedCountry.name} (
-              {selectedCountry.dialCode}).
+              {validation.reason}
             </>
           )}
         </p>
@@ -372,3 +399,4 @@ export function PhoneInputWithOtp({
     </div>
   );
 }
+

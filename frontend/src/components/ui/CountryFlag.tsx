@@ -24,3 +24,4 @@ export function CountryFlag({
 
   return <FlagComponent className={`shrink-0 ${className}`} title={upper} />;
 }
+
