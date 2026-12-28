@@ -169,18 +169,18 @@ export function EmailInputWithOtp({
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={6}
+                maxLength={8}
                 value={otpInput}
                 onChange={(e) =>
-                  setOtpInput(e.target.value.replace(/[^\d]/g, "").slice(0, 6))
+                  setOtpInput(e.target.value.replace(/[^\d]/g, "").slice(0, 8))
                 }
-                placeholder="Enter 6-digit email OTP (123456)"
+                placeholder="Enter verification code"
                 className="w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 font-mono text-sm tracking-widest text-zinc-900 focus:border-teal-600 focus:outline-none"
               />
             </div>
             <button
               type="button"
-              disabled={otpInput.length !== 6 || verifying}
+              disabled={otpInput.length < 6 || verifying}
               onClick={() => void handleVerifyOtp()}
               className="shrink-0 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
             >
@@ -188,7 +188,7 @@ export function EmailInputWithOtp({
             </button>
           </div>
           <p className="mt-1.5 text-[11px] text-teal-800">
-            Test verification code: <span className="font-mono font-bold">123456</span>
+            Check your inbox (and spam folder) for the verification code.
           </p>
         </div>
       )}

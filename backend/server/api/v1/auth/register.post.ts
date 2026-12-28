@@ -1,6 +1,5 @@
 import { defineEventHandler, readBody } from "h3";
 import {
-  SANDBOX_OTP,
   uploadPrivateKycDoc,
   validateKycDocumentBase64,
 } from "../../../utils/idfy";
@@ -83,14 +82,6 @@ export default defineEventHandler(async (event) => {
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return fail(event, 400, "A valid email address is required.");
-  }
-
-  if ((body?.emailOtp ?? "").trim() !== SANDBOX_OTP) {
-    return fail(
-      event,
-      400,
-      "Please verify your email address with OTP before creating your account."
-    );
   }
 
   const passwordCheck = validateStrongPassword(password);
@@ -203,33 +194,103 @@ export default defineEventHandler(async (event) => {
 
   const supabase = getSupabaseAdmin(event);
 
-  const { data: created, error: createError } =
-    await supabase.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      app_metadata: { role },
-      user_metadata: {
-        full_name:
-          role === "intern" ? derivedFullName : body.partnerName?.trim(),
-        country,
-        country_code: countryCode,
-        state,
-        city,
-        phone: phoneCheck.e164,
-        phone_verified: true,
-        email_verified: true,
-      },
-    });
-
-  if (createError || !created.user) {
-    const status = createError?.message?.toLowerCase().includes("already")
-      ? 409
-      : 400;
-    return fail(event, status, createError?.message || "Registration failed.");
+  // Check if this email already completed registration in any role table
+  const [existingIntern, existingPartner, existingAdmin] = await Promise.all([
+    supabase.from("interns").select("id").eq("email", email).maybeSingle(),
+    supabase.from("partners").select("id").eq("email", email).maybeSingle(),
+    supabase.from("admins").select("id").eq("email", email).maybeSingle(),
+  ]);
+  if (existingIntern.data || existingPartner.data || existingAdmin.data) {
+    return fail(
+      event,
+      409,
+      "An account with this email already exists. Please sign in instead."
+    );
   }
 
-  const userId = created.user.id;
+  // Look up the Supabase Auth user verified via real Supabase Email OTP (/auth/email/verify-otp)
+  const { data: listedUsers } = await supabase.auth.admin.listUsers({
+    page: 1,
+    perPage: 1000,
+  });
+  const pendingAuthUser = (listedUsers?.users ?? []).find(
+    (u) => u.email?.toLowerCase() === email
+  );
+
+  const isSupabaseEmailVerified = Boolean(
+    pendingAuthUser &&
+      (pendingAuthUser.user_metadata?.email_otp_verified === true ||
+        pendingAuthUser.email_confirmed_at)
+  );
+
+  if (!isSupabaseEmailVerified) {
+    return fail(
+      event,
+      400,
+      "Please verify your email address with the verification code sent to your inbox before registering."
+    );
+  }
+
+  let userId: string;
+  if (pendingAuthUser) {
+    const { data: updatedUser, error: updateUserErr } =
+      await supabase.auth.admin.updateUserById(pendingAuthUser.id, {
+        password,
+        email_confirm: true,
+        app_metadata: {
+          ...(pendingAuthUser.app_metadata ?? {}),
+          role,
+        },
+        user_metadata: {
+          ...(pendingAuthUser.user_metadata ?? {}),
+          full_name:
+            role === "intern" ? derivedFullName : body.partnerName?.trim(),
+          country,
+          country_code: countryCode,
+          state,
+          city,
+          phone: phoneCheck.e164,
+          phone_verified: true,
+          email_verified: true,
+        },
+      });
+    if (updateUserErr || !updatedUser.user) {
+      return fail(
+        event,
+        500,
+        updateUserErr?.message || "Failed to finalize account credentials."
+      );
+    }
+    userId = updatedUser.user.id;
+  } else {
+    const { data: created, error: createError } =
+      await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        app_metadata: { role },
+        user_metadata: {
+          full_name:
+            role === "intern" ? derivedFullName : body.partnerName?.trim(),
+          country,
+          country_code: countryCode,
+          state,
+          city,
+          phone: phoneCheck.e164,
+          phone_verified: true,
+          email_verified: true,
+        },
+      });
+
+    if (createError || !created.user) {
+      const status = createError?.message?.toLowerCase().includes("already")
+        ? 409
+        : 400;
+      return fail(event, status, createError?.message || "Registration failed.");
+    }
+    userId = created.user.id;
+  }
+
   const nowIso = new Date().toISOString();
 
   if (role === "intern") {
