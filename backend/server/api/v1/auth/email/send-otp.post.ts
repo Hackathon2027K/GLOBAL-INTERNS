@@ -32,11 +32,19 @@ export default defineEventHandler(async (event) => {
     );
   }
 
+  const config = useRuntimeConfig(event);
+  const frontendUrl = String(
+    config.frontendUrl || process.env.FRONTEND_URL || "http://localhost:5173"
+  )
+    .trim()
+    .replace(/\/$/, "");
+
   const authClient = createEphemeralSupabaseClient(event);
   const { error } = await authClient.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
+      emailRedirectTo: `${frontendUrl}/register?email_verified=1&email=${encodeURIComponent(email)}`,
     },
   });
 

@@ -296,6 +296,16 @@ export const api = {
     );
   },
 
+  checkEmailVerified(payload: { email: string }) {
+    return request<{ verified: boolean; email: string }>(
+      "/auth/email/check-verified",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
   verifyKyc(payload: {
     kycType: "aadhaar_digilocker" | "passport";
     fullName?: string;
