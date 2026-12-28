@@ -39,7 +39,7 @@ export function Footer() {
             © {new Date().getFullYear()} Global Interns. All rights reserved.
           </p>
           <p className="text-xs text-zinc-500">
-            Structured Virtual Internships Worldwide
+            Structured Global Internships Worldwide
           </p>
         </div>
       </div>

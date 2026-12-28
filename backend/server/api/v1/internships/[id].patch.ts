@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{
     title?: string;
     duration?: string;
+    mode?: "Remote" | "Hybrid" | "On-Site";
     skills?: string[];
     eligibility?: string;
     description?: string;
@@ -83,9 +84,17 @@ export default defineEventHandler(async (event) => {
   const nextDuration = body?.duration?.trim() || currentMapped.duration;
   const nextDescription = body?.description?.trim() || currentMapped.description;
 
+  const nextMode =
+    body?.mode === "Hybrid" ||
+    body?.mode === "On-Site" ||
+    body?.mode === "Remote"
+      ? body.mode
+      : currentMapped.mode;
+
   const basePatch = {
     title: nextTitle,
     duration: nextDuration,
+    mode: nextMode,
     skills: Array.isArray(body?.skills) ? body.skills : currentMapped.skills,
     eligibility: body?.eligibility?.trim() || currentMapped.eligibility,
     description: nextDescription,

@@ -74,8 +74,10 @@ export function mapPartnerRow(row: Record<string, unknown>) {
     contactName: String(row.contact_name ?? ""),
     contactRole: (row.contact_role as string | null) ?? undefined,
     email: String(row.email ?? ""),
+    emailVerified: Boolean(row.email_verified),
     country: (row.country as string | null) ?? undefined,
     countryCode: (row.country_code as string | null) ?? undefined,
+    state: (row.state as string | null) ?? undefined,
     city: (row.city as string | null) ?? undefined,
     phone: (row.phone as string | null) ?? undefined,
     phoneVerified: Boolean(row.phone_verified),
@@ -104,10 +106,14 @@ export function mapInternRow(
 ) {
   return {
     id: String(row.id ?? ""),
+    firstName: (row.first_name as string | null) ?? undefined,
+    lastName: (row.last_name as string | null) ?? undefined,
     fullName: String(row.full_name ?? ""),
     email: String(row.email ?? ""),
+    emailVerified: Boolean(row.email_verified),
     country: (row.country as string | null) ?? undefined,
     countryCode: (row.country_code as string | null) ?? undefined,
+    state: (row.state as string | null) ?? undefined,
     city: (row.city as string | null) ?? undefined,
     phone: (row.phone as string | null) ?? undefined,
     phoneVerified: Boolean(row.phone_verified),
@@ -123,6 +129,25 @@ export function mapInternRow(
     linkedinUrl: (row.linkedin_url as string | null) ?? undefined,
     resumePath: (row.resume_path as string | null) ?? undefined,
     resumeUrl: (row.resume_url as string | null) ?? undefined,
+    kycProvider: (row.kyc_provider as string | null) ?? undefined,
+    kycType: (row.kyc_type as string | null) ?? undefined,
+    kycStatus: String(row.kyc_status ?? "pending"),
+    kycReferenceId: (row.kyc_reference_id as string | null) ?? undefined,
+    kycNumberMasked: (row.kyc_number_masked as string | null) ?? undefined,
+    kycIssuingCountry: (row.kyc_issuing_country as string | null) ?? undefined,
+    kycExpiryDate: row.kyc_expiry_date
+      ? toDateOnly(String(row.kyc_expiry_date))
+      : undefined,
+    kycDocPath: (row.kyc_doc_path as string | null) ?? undefined,
+    kycConsentAt: row.kyc_consent_at
+      ? toDateOnly(String(row.kyc_consent_at))
+      : undefined,
+    kycVerifiedAt: row.kyc_verified_at
+      ? toDateOnly(String(row.kyc_verified_at))
+      : undefined,
+    kycRejectionReason: (row.kyc_rejection_reason as string | null) ?? undefined,
+    collegeProofType: (row.college_proof_type as string | null) ?? undefined,
+    collegeProofPath: (row.college_proof_path as string | null) ?? undefined,
     createdAt: toDateOnly(row.created_at as string | null),
     ...(extras ?? {}),
   };
@@ -177,7 +202,10 @@ export function mapInternshipRow(
     partnerAccent: pickAccent(partnerId || partnerName),
     title: String(row.title ?? ""),
     duration: String(row.duration ?? ""),
-    mode: "Virtual / Remote" as const,
+    mode:
+      row.mode === "Hybrid" || row.mode === "On-Site" || row.mode === "Remote"
+        ? (row.mode as "Remote" | "Hybrid" | "On-Site")
+        : "Remote",
     skills: Array.isArray(row.skills) ? (row.skills as string[]) : [],
     eligibility: String(row.eligibility ?? ""),
     description: String(row.description ?? ""),

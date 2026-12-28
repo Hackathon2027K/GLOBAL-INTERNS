@@ -43,7 +43,7 @@ export function Navbar() {
               Global <span className="text-teal-700">Interns</span>
             </span>
             <span className="block text-[11px] font-medium text-zinc-500">
-              Virtual Internships
+              Global Internships
             </span>
           </div>
         </Link>

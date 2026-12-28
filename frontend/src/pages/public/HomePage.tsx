@@ -47,7 +47,7 @@ const STEPS = [
   {
     step: "04",
     title: "Complete & Get Reviewed",
-    desc: "Finish your virtual internship and receive a verified Partner Performance Review.",
+    desc: "Finish your internship and receive a verified Partner Performance Review.",
     icon: Award,
   },
 ];
@@ -97,7 +97,7 @@ export function HomePage() {
           <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
             <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-5xl">
               Make your dream career a reality with{" "}
-              <span className="text-teal-700">Virtual Internships</span>
+              <span className="text-teal-700">Global Internships</span>
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-base text-zinc-600">
               Apply to structured, 100% remote internships from Admin-approved
@@ -148,7 +148,7 @@ export function HomePage() {
         <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-2xl font-extrabold text-zinc-900 sm:text-3xl">
-              Latest virtual internships on Global Interns
+              Latest opportunities on Global Interns
             </h2>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -197,7 +197,7 @@ export function HomePage() {
           ) : internships.length === 0 ? (
             <div className="mt-8 rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
               <p className="text-sm font-bold text-zinc-800">
-                No approved virtual internships published yet
+                No approved global internships published yet
               </p>
               <p className="mt-1 text-xs text-zinc-500">
                 Approved partners can submit posts from their Partner Workspace;

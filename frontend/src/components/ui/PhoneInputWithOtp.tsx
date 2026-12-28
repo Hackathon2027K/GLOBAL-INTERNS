@@ -24,7 +24,11 @@ interface PhoneInputWithOtpProps {
   onCountryCodeChange: (code: string) => void;
   onNationalNumberChange: (val: string) => void;
   verified: boolean;
-  onVerifiedChange: (verified: boolean, e164Phone: string, otpCode: string) => void;
+  onVerifiedChange: (
+    verified: boolean,
+    e164Phone: string,
+    otpCode: string
+  ) => void;
   label?: string;
 }
 
@@ -39,6 +43,7 @@ export function PhoneInputWithOtp({
 }: PhoneInputWithOtpProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [blurred, setBlurred] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState("");
   const [sendingOtp, setSendingOtp] = useState(false);
@@ -71,20 +76,23 @@ export function PhoneInputWithOtp({
   }, [query]);
 
   // Real-time international MOBILE-ONLY validation via libphonenumber-js/max
+  // Displays clear inline validation BEFORE the OTP request is submitted.
   const validation = useMemo(() => {
     const raw = nationalNumber.trim();
+    const digitsOnly = raw.replace(/[^\d]/g, "");
     if (!raw) {
       return {
         valid: false,
         e164: "",
         formatted: "",
-        touched: false,
-        reason: "",
+        digitsCount: 0,
+        reason: `Please enter a valid mobile number for ${selectedCountry.name}.`,
       };
     }
+
     const candidate = raw.startsWith("+")
       ? raw
-      : `${selectedCountry.dialCode}${raw.replace(/[^\d]/g, "")}`;
+      : `${selectedCountry.dialCode}${digitsOnly}`;
     const parsed = parsePhoneNumberFromString(
       candidate,
       selectedCountry.code as CountryCode
@@ -94,7 +102,7 @@ export function PhoneInputWithOtp({
         valid: false,
         e164: "",
         formatted: "",
-        touched: true,
+        digitsCount: digitsOnly.length,
         reason: `Invalid mobile number for ${selectedCountry.name}. Please enter a valid mobile number.`,
       };
     }
@@ -105,7 +113,7 @@ export function PhoneInputWithOtp({
         valid: false,
         e164: "",
         formatted: "",
-        touched: true,
+        digitsCount: digitsOnly.length,
         reason: `Only mobile numbers are allowed for ${selectedCountry.name}. Landline numbers are not accepted.`,
       };
     }
@@ -114,10 +122,16 @@ export function PhoneInputWithOtp({
       valid: true,
       e164: parsed.number,
       formatted: parsed.formatInternational(),
-      touched: true,
+      digitsCount: digitsOnly.length,
       reason: "",
     };
   }, [nationalNumber, selectedCountry]);
+
+  // Show pre-OTP validation feedback once user leaves the input OR types >= 6 digits (or becomes valid)
+  const showInlineValidation =
+    !verified &&
+    (validation.valid ||
+      (validation.digitsCount > 0 && (blurred || validation.digitsCount >= 6)));
 
   useEffect(() => {
     if (!dropdownOpen) return;
@@ -138,9 +152,7 @@ export function PhoneInputWithOtp({
   }, [dropdownOpen]);
 
   function resetVerification() {
-    if (otpFeedback) {
-      setOtpFeedback(null);
-    }
+    if (otpFeedback) setOtpFeedback(null);
     if (verified || otpSent) {
       setOtpSent(false);
       setOtpInput("");
@@ -149,22 +161,15 @@ export function PhoneInputWithOtp({
   }
 
   async function handleSendOtp() {
-    if (!nationalNumber.trim()) {
-      setOtpFeedback({
-        type: "danger",
-        text: `Please enter a valid mobile number for ${selectedCountry.name}.`,
-      });
-      return;
-    }
+    setBlurred(true);
     if (!validation.valid) {
       setOtpFeedback({
         type: "danger",
-        text:
-          validation.reason ||
-          `Invalid mobile number for ${selectedCountry.name}.`,
+        text: validation.reason,
       });
       return;
     }
+
     setSendingOtp(true);
     setOtpFeedback(null);
     const res = await api.sendPhoneOtp({
@@ -184,7 +189,7 @@ export function PhoneInputWithOtp({
     setOtpSent(true);
     setOtpFeedback({
       type: "info",
-      text: `OTP sent to ${validation.formatted}. Sandbox test code: 123456`,
+      text: `Verification code sent to ${validation.formatted}.`,
     });
   }
 
@@ -203,33 +208,32 @@ export function PhoneInputWithOtp({
     if (!res.success || !res.data?.verified) {
       setOtpFeedback({
         type: "danger",
-        text: res.error || "Invalid OTP. Enter 123456.",
+        text: res.error || "Invalid OTP code.",
       });
       return;
     }
 
     setOtpFeedback({
       type: "success",
-      text: `Phone verified (${res.data.formatted})`,
+      text: `Mobile verified (${res.data.formatted})`,
     });
     onVerifiedChange(true, res.data.phoneE164, otpInput.trim());
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between">
         <label className="block text-xs font-semibold text-zinc-700">
           {label}
         </label>
         {verified && (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-            <CheckCircle2 className="h-3 w-3" /> OTP Verified
+            <CheckCircle2 className="h-3 w-3" /> Mobile Verified
           </span>
         )}
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        {/* Flag + Country Dial Code Selector + Number Input */}
         <div ref={dropdownRef} className="relative flex flex-1">
           <button
             type="button"
@@ -251,12 +255,19 @@ export function PhoneInputWithOtp({
             required
             disabled={verified}
             value={nationalNumber}
+            onBlur={() => setBlurred(true)}
             onChange={(e) => {
               resetVerification();
               onNationalNumberChange(e.target.value);
             }}
             placeholder="98765 43210"
-            className="w-full rounded-r-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-600"
+            className={`w-full rounded-r-lg border px-3 py-2 text-sm text-zinc-900 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-600 ${
+              showInlineValidation && !validation.valid
+                ? "border-rose-400 focus:border-rose-500"
+                : showInlineValidation && validation.valid
+                  ? "border-emerald-400 focus:border-teal-600"
+                  : "border-zinc-300 focus:border-teal-600"
+            }`}
           />
 
           {dropdownOpen && (
@@ -310,7 +321,6 @@ export function PhoneInputWithOtp({
           )}
         </div>
 
-        {/* Send OTP / Change button */}
         {verified ? (
           <button
             type="button"
@@ -322,18 +332,35 @@ export function PhoneInputWithOtp({
         ) : (
           <button
             type="button"
-            disabled={sendingOtp}
+            disabled={!validation.valid || sendingOtp}
             onClick={() => void handleSendOtp()}
             className="shrink-0 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {sendingOtp
-              ? "Sending..."
-              : otpSent
-                ? "Resend OTP"
-                : "Send OTP"}
+            {sendingOtp ? "Sending..." : otpSent ? "Resend OTP" : "Send OTP"}
           </button>
         )}
       </div>
+
+      {/* Live pre-OTP mobile validation message */}
+      {showInlineValidation && !otpFeedback && (
+        <p
+          className={`flex items-center gap-1.5 text-[11px] font-medium ${
+            validation.valid ? "text-emerald-700" : "text-rose-600"
+          }`}
+        >
+          {validation.valid ? (
+            <>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              Valid mobile number: {validation.formatted}
+            </>
+          ) : (
+            <>
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              {validation.reason}
+            </>
+          )}
+        </p>
+      )}
 
       {/* OTP Input Box */}
       {otpSent && !verified && (
@@ -363,13 +390,12 @@ export function PhoneInputWithOtp({
             </button>
           </div>
           <p className="mt-1.5 text-[11px] text-teal-800">
-            Sandbox mode: enter <span className="font-mono font-bold">123456</span>{" "}
-            to verify your phone number.
+            Test verification code: <span className="font-mono font-bold">123456</span>
           </p>
         </div>
       )}
 
-      {/* Feedback Banner */}
+      {/* API Feedback */}
       {otpFeedback && (
         <p
           className={`flex items-center gap-1.5 text-[11px] font-semibold ${
@@ -392,4 +418,3 @@ export function PhoneInputWithOtp({
     </div>
   );
 }
-

@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{
     title?: string;
     duration?: string;
+    mode?: "Remote" | "Hybrid" | "On-Site";
     skills?: string[];
     eligibility?: string;
     description?: string;
@@ -51,11 +52,16 @@ export default defineEventHandler(async (event) => {
     .toISOString()
     .slice(0, 10);
 
+  const normalizedMode =
+    body.mode === "Hybrid" || body.mode === "On-Site" || body.mode === "Remote"
+      ? body.mode
+      : "Remote";
+
   const basePayload = {
     partner_id: partner.id,
     title: body.title.trim(),
     duration: body.duration.trim(),
-    mode: "Virtual / Remote",
+    mode: normalizedMode,
     skills: Array.isArray(body.skills) ? body.skills : [],
     eligibility: body.eligibility?.trim() || "Open to qualified interns.",
     description: body.description.trim(),

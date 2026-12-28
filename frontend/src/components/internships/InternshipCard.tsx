@@ -45,7 +45,14 @@ export function InternshipCard({ internship }: InternshipCardProps) {
         <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3 text-xs text-zinc-600">
           <div className="flex items-center gap-2">
             <Home className="h-3.5 w-3.5 text-zinc-400" />
-            <span>Work from home · {internship.mode}</span>
+            <span>
+              {internship.mode === "Remote" ||
+              internship.mode === "Virtual / Remote"
+                ? "Remote · Work from anywhere"
+                : internship.mode === "Hybrid"
+                  ? "Hybrid · Flexible location"
+                  : "On-Site · In-office"}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5">

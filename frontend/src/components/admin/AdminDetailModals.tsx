@@ -3,13 +3,15 @@ import {
   Calendar,
   CheckCircle2,
   ExternalLink,
+  FileCheck2,
   Globe,
   Mail,
+  ShieldCheck,
   User,
   X,
   XCircle,
 } from "lucide-react";
-import type { Internship, PartnerAccount } from "../../types";
+import type { InternRecord, Internship, PartnerAccount } from "../../types";
 
 interface PartnerDetailModalProps {
   partner: PartnerAccount | null;
@@ -292,6 +294,179 @@ export function PostDetailModal({
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               Approve Post
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface InternKycModalProps {
+  intern: InternRecord | null;
+  onClose: () => void;
+  onViewDoc: (internId: string, kind: "college" | "passport") => void;
+  onVerifyKyc: (internId: string) => void;
+  onRejectKyc: (intern: InternRecord) => void;
+}
+
+export function InternKycModal({
+  intern,
+  onClose,
+  onViewDoc,
+  onVerifyKyc,
+  onRejectKyc,
+}: InternKycModalProps) {
+  if (!intern) return null;
+
+  const kycLabel =
+    intern.kycType === "aadhaar_digilocker"
+      ? "Aadhaar (DigiLocker)"
+      : intern.kycType === "passport"
+        ? "International Passport"
+        : "Not submitted";
+
+  const proofLabel =
+    intern.collegeProofType === "bonafide_certificate"
+      ? "Bonafide Certificate"
+      : intern.collegeProofType === "college_id"
+        ? "College ID Card"
+        : "Not uploaded";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+          aria-label="Close intern KYC details"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="flex items-center gap-3 pr-8">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-800 ring-1 ring-teal-200">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-zinc-900">
+              {intern.fullName}
+            </h2>
+            <p className="text-xs text-zinc-500">
+              {intern.email}
+              {intern.phone ? ` · ${intern.phone}` : ""}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            <p className="text-[11px] font-semibold text-zinc-500">Location</p>
+            <p className="mt-1 text-xs font-bold text-zinc-900">
+              {[intern.city, intern.state, intern.country]
+                .filter(Boolean)
+                .join(", ") || "—"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            <p className="text-[11px] font-semibold text-zinc-500">
+              University / Academics
+            </p>
+            <p className="mt-1 text-xs font-bold text-zinc-900">
+              {intern.university || "Not added yet"}
+            </p>
+            {intern.degreeProgram && (
+              <p className="mt-0.5 text-[11px] text-zinc-500">
+                {intern.degreeProgram}
+                {intern.graduationYear ? ` (${intern.graduationYear})` : ""}
+              </p>
+            )}
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            <p className="text-[11px] font-semibold text-zinc-500">
+              Identity Verification (KYC)
+            </p>
+            <p className="mt-1 text-xs font-bold text-zinc-900">{kycLabel}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-zinc-600">
+              ID: {intern.kycNumberMasked || "—"}
+            </p>
+            {intern.kycReferenceId && (
+              <p className="mt-0.5 font-mono text-[10px] text-zinc-400">
+                Ref: {intern.kycReferenceId}
+              </p>
+            )}
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+            <p className="text-[11px] font-semibold text-zinc-500">
+              Student Proof
+            </p>
+            <p className="mt-1 text-xs font-bold text-zinc-900">{proofLabel}</p>
+            <p className="mt-0.5 text-[11px] uppercase text-zinc-500">
+              Status: {intern.kycStatus || "pending"}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onViewDoc(intern.id, "college")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
+          >
+            <FileCheck2 className="h-3.5 w-3.5" />
+            View College ID / Bonafide
+            <ExternalLink className="h-3 w-3" />
+          </button>
+          {intern.kycType === "passport" && (
+            <button
+              type="button"
+              onClick={() => onViewDoc(intern.id, "passport")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
+            >
+              View Passport Document
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+
+        {intern.kycRejectionReason && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            <p className="font-bold">KYC Rejection Reason:</p>
+            <p className="mt-0.5">{intern.kycRejectionReason}</p>
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-zinc-100 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
+          >
+            Close
+          </button>
+          {intern.kycStatus !== "rejected" && (
+            <button
+              type="button"
+              onClick={() => onRejectKyc(intern)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              Reject KYC
+            </button>
+          )}
+          {intern.kycStatus !== "verified" && (
+            <button
+              type="button"
+              onClick={() => onVerifyKyc(intern.id)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Mark KYC Verified
             </button>
           )}
         </div>

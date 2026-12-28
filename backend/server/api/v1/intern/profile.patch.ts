@@ -11,14 +11,18 @@ export default defineEventHandler(async (event) => {
   const supabase = getSupabaseAdmin(event);
 
   const body = await readBody<{
+    firstName?: string;
+    lastName?: string;
     fullName?: string;
     country?: string;
+    state?: string;
     city?: string;
     phone?: string;
     timezone?: string;
     preferredLanguage?: string;
     university?: string;
     degreeProgram?: string;
+    graduationYear?: number | string;
     skills?: string[];
     githubUrl?: string;
     portfolioUrl?: string;
@@ -26,19 +30,35 @@ export default defineEventHandler(async (event) => {
     resumeUrl?: string;
   }>(event);
 
-  if (!body?.fullName?.trim() || !body?.university?.trim()) {
-    return fail(event, 400, "Full name and university are required.");
+  const derivedName =
+    body?.fullName?.trim() ||
+    [body?.firstName?.trim(), body?.lastName?.trim()].filter(Boolean).join(" ");
+
+  if (!derivedName) {
+    return fail(event, 400, "Full name is required.");
   }
 
+  const parsedGradYear = body.graduationYear
+    ? Number.parseInt(String(body.graduationYear), 10)
+    : null;
+  const validGradYear =
+    parsedGradYear && parsedGradYear >= 1990 && parsedGradYear <= 2040
+      ? parsedGradYear
+      : null;
+
   const fullPatch = {
-    full_name: body.fullName.trim(),
+    first_name: body.firstName?.trim() || null,
+    last_name: body.lastName?.trim() || null,
+    full_name: derivedName,
     country: body.country?.trim() || "India",
+    state: body.state?.trim() || null,
     city: body.city?.trim() || null,
     phone: body.phone?.trim() || null,
     timezone: body.timezone?.trim() || null,
     preferred_language: body.preferredLanguage?.trim() || null,
-    university: body.university.trim(),
+    university: body.university?.trim() || "",
     degree_program: body.degreeProgram?.trim() || null,
+    graduation_year: validGradYear,
     skills: Array.isArray(body.skills) ? body.skills : [],
     github_url: body.githubUrl?.trim() || null,
     portfolio_url: body.portfolioUrl?.trim() || null,
@@ -57,12 +77,12 @@ export default defineEventHandler(async (event) => {
     const retry = await supabase
       .from("interns")
       .update({
-        full_name: body.fullName.trim(),
+        full_name: derivedName,
         country: body.country?.trim() || "India",
         city: body.city?.trim() || null,
         phone: body.phone?.trim() || null,
         timezone: body.timezone?.trim() || null,
-        university: body.university.trim(),
+        university: body.university?.trim() || "",
         degree_program: body.degreeProgram?.trim() || null,
         skills: Array.isArray(body.skills) ? body.skills : [],
         github_url: body.githubUrl?.trim() || null,

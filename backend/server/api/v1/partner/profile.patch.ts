@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
     partnerName?: string;
     contactName?: string;
     country?: string;
+    state?: string;
     city?: string;
     phone?: string;
     timezone?: string;
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
     partner_name: body.partnerName.trim(),
     contact_name: body.contactName.trim(),
     country: body.country?.trim() || "India",
+    state: body.state?.trim() || null,
     city: body.city?.trim() || null,
     phone: body.phone?.trim() || null,
     timezone: body.timezone?.trim() || null,

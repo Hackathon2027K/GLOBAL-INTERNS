@@ -98,11 +98,12 @@ export function PartnerDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [duration, setDuration] = useState("8 Weeks");
+  const [mode, setMode] = useState<"Remote" | "Hybrid" | "On-Site">("Remote");
   const [skillsText, setSkillsText] = useState("React, TypeScript");
   const [eligibility, setEligibility] = useState("Open to qualified interns worldwide.");
   const [description, setDescription] = useState("");
   const [termsText, setTermsText] = useState(
-    "Commit 12 hours per week across the virtual internship."
+    "Commit 12 hours per week across the internship."
   );
 
   // Profile editor state
@@ -186,10 +187,11 @@ export function PartnerDashboardPage() {
     setEditingId(null);
     setTitle("");
     setDuration("8 Weeks");
+    setMode("Remote");
     setSkillsText("React, TypeScript");
     setEligibility("Open to qualified interns worldwide.");
     setDescription("");
-    setTermsText("Commit 12 hours per week across the virtual internship.");
+    setTermsText("Commit 12 hours per week across the internship.");
   }
 
   function startCreate() {
@@ -201,6 +203,9 @@ export function PartnerDashboardPage() {
     setEditingId(post.id);
     setTitle(post.title);
     setDuration(post.duration);
+    setMode(
+      post.mode === "Hybrid" || post.mode === "On-Site" ? post.mode : "Remote"
+    );
     setSkillsText(post.skills.join(", "));
     setEligibility(post.eligibility);
     setDescription(post.description);
@@ -221,6 +226,7 @@ export function PartnerDashboardPage() {
     const payload = {
       title,
       duration,
+      mode,
       skills: skillsText
         .split(",")
         .map((s) => s.trim())
@@ -245,7 +251,7 @@ export function PartnerDashboardPage() {
         "success",
         editingId
           ? "Post updated and re-submitted for Admin approval. It stays unpublished until approved."
-          : "Virtual internship submitted for Admin approval! It will be published only after approval.",
+          : "Global internship submitted for Admin approval! It will be published only after approval.",
         editingId ? "Post Updated" : "Post Submitted"
       );
       resetEditor();
@@ -582,7 +588,7 @@ export function PartnerDashboardPage() {
                   <li className="rounded-xl bg-zinc-50 p-3">
                     <strong className="text-zinc-900">1. Create / Edit</strong>
                     <br />
-                    Draft your virtual internship post.
+                    Draft your global internship post.
                   </li>
                   <li className="rounded-xl bg-amber-50 p-3">
                     <strong className="text-amber-900">2. Admin Approval</strong>
@@ -620,7 +626,7 @@ export function PartnerDashboardPage() {
                     No internship posts yet
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    Create your first virtual internship and submit it for Admin approval.
+                    Create your first global internship and submit it for Admin approval.
                   </p>
                   {isApproved && (
                     <button
@@ -733,7 +739,7 @@ export function PartnerDashboardPage() {
             >
               <div>
                 <h2 className="text-base font-bold">
-                  {editingId ? "Edit Virtual Internship Post" : "Create Virtual Internship Post"}
+                  {editingId ? "Edit Internship Post" : "Create Global Internship Post"}
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-500">
                   {editingId
@@ -742,8 +748,8 @@ export function PartnerDashboardPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-zinc-700">
                     Internship Title *
                   </label>
@@ -753,9 +759,26 @@ export function PartnerDashboardPage() {
                     disabled={!isApproved || saving}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Frontend Engineering Virtual Intern"
+                    placeholder="e.g. Frontend Engineering Intern"
                     className={inputCls}
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Work Mode *
+                  </label>
+                  <select
+                    disabled={!isApproved || saving}
+                    value={mode}
+                    onChange={(e) =>
+                      setMode(e.target.value as "Remote" | "Hybrid" | "On-Site")
+                    }
+                    className={inputCls}
+                  >
+                    <option value="Remote">Remote</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="On-Site">On-Site</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700">
@@ -1190,7 +1213,7 @@ export function PartnerDashboardPage() {
       <ConfirmModal
         open={Boolean(rejectTarget)}
         title={`Reject ${rejectTarget?.internName ?? "Applicant"}?`}
-        description="This applicant will be marked as rejected for this virtual internship."
+        description="This applicant will be marked as rejected for this internship."
         confirmLabel="Confirm Reject"
         onCancel={() => setRejectTarget(null)}
         onConfirm={() => void handleConfirmReject()}

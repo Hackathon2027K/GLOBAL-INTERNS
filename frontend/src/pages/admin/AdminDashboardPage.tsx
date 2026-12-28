@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  InternKycModal,
   PartnerDetailModal,
   PostDetailModal,
 } from "../../components/admin/AdminDetailModals";
@@ -35,6 +36,7 @@ import type {
   AdminOverview,
   ApplicationStatus,
   ApprovalStatus,
+  InternRecord,
   Internship,
   PartnerAccount,
 } from "../../types";
@@ -92,9 +94,15 @@ export function AdminDashboardPage() {
     null
   );
   const [selectedPost, setSelectedPost] = useState<Internship | null>(null);
+  const [selectedIntern, setSelectedIntern] = useState<InternRecord | null>(
+    null
+  );
   const [rejectPartnerTarget, setRejectPartnerTarget] =
     useState<PartnerAccount | null>(null);
   const [rejectPostTarget, setRejectPostTarget] = useState<Internship | null>(
+    null
+  );
+  const [rejectKycTarget, setRejectKycTarget] = useState<InternRecord | null>(
     null
   );
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -119,6 +127,52 @@ export function AdminDashboardPage() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function handleViewKycDoc(
+    internId: string,
+    kind: "college" | "passport"
+  ) {
+    const res = await api.getKycDocumentUrl(internId, kind);
+    if (res.success && res.data?.signedUrl) {
+      window.open(res.data.signedUrl, "_blank", "noopener,noreferrer");
+    } else {
+      setAlert({
+        variant: "danger",
+        message: res.error || "No verification document uploaded for this intern.",
+      });
+    }
+  }
+
+  async function handleVerifyInternKyc(internId: string) {
+    setActionLoading(true);
+    const res = await api.reviewInternKyc(internId, { status: "verified" });
+    setActionLoading(false);
+    if (res.success) {
+      setSelectedIntern(null);
+      setAlert({ variant: "success", message: "Intern KYC marked as verified." });
+      void load();
+    } else {
+      setAlert({ variant: "danger", message: res.error || "Failed to update KYC." });
+    }
+  }
+
+  async function handleConfirmRejectKyc(reason?: string) {
+    if (!rejectKycTarget) return;
+    setActionLoading(true);
+    const res = await api.reviewInternKyc(rejectKycTarget.id, {
+      status: "rejected",
+      reason: reason?.trim() || "Document verification failed.",
+    });
+    setActionLoading(false);
+    setRejectKycTarget(null);
+    if (res.success) {
+      setSelectedIntern(null);
+      setAlert({ variant: "warning", message: "Intern KYC marked as rejected." });
+      void load();
+    } else {
+      setAlert({ variant: "danger", message: res.error || "Failed to reject KYC." });
+    }
+  }
 
   async function handleApprovePartner(id: string) {
     setActionLoading(true);
@@ -728,7 +782,7 @@ export function AdminDashboardPage() {
                     No internship posts found
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    Once an approved partner submits a virtual internship, it
+                    Once an approved partner submits a global internship, it
                     will appear here for your approval before going live.
                   </p>
                 </div>
@@ -829,10 +883,11 @@ export function AdminDashboardPage() {
                     <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
                       <tr>
                         <th className="px-4 py-3 font-bold">Intern Name</th>
-                        <th className="px-4 py-3 font-bold">Country</th>
+                        <th className="px-4 py-3 font-bold">Location</th>
+                        <th className="px-4 py-3 font-bold">KYC &amp; Student Proof</th>
                         <th className="px-4 py-3 font-bold">University</th>
-                        <th className="px-4 py-3 font-bold">Skills</th>
-                        <th className="px-4 py-3 font-bold">Applications</th>
+                        <th className="px-4 py-3 font-bold">Apps</th>
+                        <th className="px-4 py-3 text-right font-bold">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
@@ -848,20 +903,48 @@ export function AdminDashboardPage() {
                           </td>
                           <td className="px-4 py-3.5 text-zinc-700">
                             <p className="font-semibold">{i.country || "—"}</p>
-                            {i.city && (
+                            {(i.city || i.state) && (
                               <p className="text-[11px] text-zinc-500">
-                                {i.city}
+                                {[i.city, i.state].filter(Boolean).join(", ")}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                i.kycStatus === "verified"
+                                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                                  : i.kycStatus === "rejected"
+                                    ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                                    : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                              }`}
+                            >
+                              {i.kycStatus === "verified"
+                                ? "Verified"
+                                : i.kycStatus === "rejected"
+                                  ? "Rejected"
+                                  : "Pending"}
+                            </span>
+                            {i.kycNumberMasked && (
+                              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                                {i.kycNumberMasked}
                               </p>
                             )}
                           </td>
                           <td className="px-4 py-3.5 text-zinc-600">
-                            {i.university}
-                          </td>
-                          <td className="px-4 py-3.5 text-zinc-600">
-                            {i.skills.join(", ") || "—"}
+                            {i.university || "—"}
                           </td>
                           <td className="px-4 py-3.5 font-bold text-teal-700">
                             {i.applicationsCount ?? 0}
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedIntern(i)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                            >
+                              <Eye className="h-3.5 w-3.5" /> Review KYC
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -883,7 +966,7 @@ export function AdminDashboardPage() {
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
                     Applications appear here once interns apply to approved
-                    virtual internships.
+                    global internships.
                   </p>
                 </div>
               ) : (
@@ -952,7 +1035,7 @@ export function AdminDashboardPage() {
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
                     Final Partner Performance Reviews appear here once enrolled
-                    interns finish their virtual internships.
+                    interns finish their global internships.
                   </p>
                 </div>
               ) : (
@@ -1012,11 +1095,34 @@ export function AdminDashboardPage() {
         onReject={(post) => setRejectPostTarget(post)}
       />
 
+      {/* Intern KYC & College Proof Modal */}
+      <InternKycModal
+        intern={selectedIntern}
+        onClose={() => setSelectedIntern(null)}
+        onViewDoc={handleViewKycDoc}
+        onVerifyKyc={handleVerifyInternKyc}
+        onRejectKyc={(intern) => setRejectKycTarget(intern)}
+      />
+
+      {/* Red Confirmation Popup: Reject Intern KYC */}
+      <ConfirmModal
+        open={Boolean(rejectKycTarget)}
+        title={`Reject KYC for ${rejectKycTarget?.fullName ?? "Intern"}?`}
+        description="The intern will be notified that their identity or student verification document was rejected."
+        confirmLabel="Reject KYC"
+        withReasonInput
+        reasonLabel="Rejection Reason"
+        reasonPlaceholder="e.g. College ID card image is blurry or expired..."
+        loading={actionLoading}
+        onCancel={() => setRejectKycTarget(null)}
+        onConfirm={handleConfirmRejectKyc}
+      />
+
       {/* Red Confirmation Popup: Reject Partner (with Rejection Reason) */}
       <ConfirmModal
         open={Boolean(rejectPartnerTarget)}
         title={`Reject ${rejectPartnerTarget?.partnerName ?? "Partner"}?`}
-        description="This partner will not be able to post virtual internships unless approved later."
+        description="This partner will not be able to post global internships unless approved later."
         confirmLabel="Confirm Rejection"
         withReasonInput
         reasonLabel="Rejection Reason"

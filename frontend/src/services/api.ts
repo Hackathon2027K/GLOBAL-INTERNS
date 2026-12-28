@@ -224,23 +224,41 @@ export const api = {
 
   register(payload: {
     role: "intern" | "partner";
+    firstName?: string;
+    lastName?: string;
+    fullName?: string;
     email: string;
+    emailOtp: string;
     password: string;
     country: string;
     countryCode?: string;
+    state?: string;
     city?: string;
     phone: string;
     phoneCountryCode?: string;
     phoneOtp: string;
     timezone?: string;
     preferredLanguage?: string;
-    fullName?: string;
     university?: string;
     degreeProgram?: string;
     graduationYear?: number | string;
     skills?: string[];
     githubUrl?: string;
     linkedinUrl?: string;
+    // Intern KYC & College Proof
+    kycProvider?: string;
+    kycType?: "aadhaar_digilocker" | "passport";
+    kycReferenceId?: string;
+    kycNumberMasked?: string;
+    kycIssuingCountry?: string;
+    kycExpiryDate?: string;
+    kycConsent?: boolean;
+    passportDocBase64?: string;
+    passportDocFileName?: string;
+    collegeProofType?: "college_id" | "bonafide_certificate";
+    collegeProofBase64?: string;
+    collegeProofFileName?: string;
+    // Partner fields
     partnerName?: string;
     contactName?: string;
     contactRole?: string;
@@ -254,6 +272,86 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  },
+
+  sendEmailOtp(payload: { email: string }) {
+    return request<{
+      sent: boolean;
+      email: string;
+      expiresInSeconds: number;
+      sandboxNote: string;
+    }>("/auth/email/send-otp", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  verifyEmailOtp(payload: { email: string; otp: string }) {
+    return request<{ verified: boolean; email: string }>(
+      "/auth/email/verify-otp",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  verifyKyc(payload: {
+    kycType: "aadhaar_digilocker" | "passport";
+    fullName?: string;
+    aadhaarInput?: string;
+    digilockerOtp?: string;
+    passportNumber?: string;
+    issuingCountry?: string;
+    expiryDate?: string;
+    consent: boolean;
+  }) {
+    return request<{
+      verified: boolean;
+      provider: "idfy_sandbox" | "idfy_live";
+      kycType: "aadhaar_digilocker" | "passport";
+      referenceId: string;
+      maskedNumber: string;
+      issuingCountry?: string;
+      expiryDate?: string;
+      message: string;
+    }>("/kyc/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getKycDocumentUrl(internId: string, kind: "college" | "passport" = "college") {
+    return request<{ signedUrl: string; expiresInSeconds: number; kind: string }>(
+      `/kyc/document/${encodeURIComponent(internId)}?kind=${kind}`
+    );
+  },
+
+  uploadCollegeProof(payload: {
+    proofType: "college_id" | "bonafide_certificate";
+    fileName: string;
+    contentBase64: string;
+  }) {
+    return request<{ proofType: string; collegeProofPath: string }>(
+      "/intern/college-proof",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  reviewInternKyc(
+    id: string,
+    payload: { status: "verified" | "rejected"; reason?: string }
+  ) {
+    return request<InternRecord>(
+      `/admin/interns/${encodeURIComponent(id)}/kyc`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
   },
 
   sendPhoneOtp(payload: { phone: string; countryCode?: string }) {
@@ -293,14 +391,18 @@ export const api = {
   },
 
   updateInternProfile(payload: {
+    firstName?: string;
+    lastName?: string;
     fullName: string;
     country: string;
+    state?: string;
     city?: string;
     phone?: string;
     timezone?: string;
     preferredLanguage?: string;
-    university: string;
+    university?: string;
     degreeProgram?: string;
+    graduationYear?: number | string;
     skills: string[];
     githubUrl?: string;
     portfolioUrl?: string;
@@ -344,6 +446,7 @@ export const api = {
     partnerName: string;
     contactName: string;
     country: string;
+    state?: string;
     city?: string;
     phone?: string;
     timezone?: string;
@@ -378,6 +481,7 @@ export const api = {
   createInternship(payload: {
     title: string;
     duration: string;
+    mode?: "Remote" | "Hybrid" | "On-Site";
     skills: string[];
     eligibility: string;
     description: string;
@@ -396,6 +500,7 @@ export const api = {
     payload: {
       title?: string;
       duration?: string;
+      mode?: "Remote" | "Hybrid" | "On-Site";
       skills?: string[];
       eligibility?: string;
       description?: string;

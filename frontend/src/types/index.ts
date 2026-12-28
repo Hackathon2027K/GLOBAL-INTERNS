@@ -13,10 +13,14 @@ export interface AuthUser {
 
 export interface InternRecord {
   id: string;
+  firstName?: string;
+  lastName?: string;
   fullName: string;
   email: string;
+  emailVerified?: boolean;
   country?: string;
   countryCode?: string;
+  state?: string;
   city?: string;
   phone?: string;
   phoneVerified?: boolean;
@@ -31,6 +35,19 @@ export interface InternRecord {
   linkedinUrl?: string;
   resumePath?: string;
   resumeUrl?: string;
+  kycProvider?: string;
+  kycType?: "aadhaar_digilocker" | "passport" | string;
+  kycStatus?: "pending" | "verified" | "rejected" | string;
+  kycReferenceId?: string;
+  kycNumberMasked?: string;
+  kycIssuingCountry?: string;
+  kycExpiryDate?: string;
+  kycDocPath?: string;
+  kycConsentAt?: string;
+  kycVerifiedAt?: string;
+  kycRejectionReason?: string;
+  collegeProofType?: "college_id" | "bonafide_certificate" | string;
+  collegeProofPath?: string;
   createdAt: string;
   applicationsCount?: number;
   enrolledCount?: number;
@@ -50,8 +67,10 @@ export interface PartnerAccount {
   contactName: string;
   contactRole?: string;
   email: string;
+  emailVerified?: boolean;
   country?: string;
   countryCode?: string;
+  state?: string;
   city?: string;
   phone?: string;
   phoneVerified?: boolean;
@@ -83,7 +102,7 @@ export interface Internship {
   partnerAccent: string;
   title: string;
   duration: string;
-  mode: "Virtual / Remote";
+  mode: "Remote" | "Hybrid" | "On-Site" | string;
   skills: string[];
   eligibility: string;
   description: string;

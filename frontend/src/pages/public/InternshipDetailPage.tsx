@@ -220,7 +220,10 @@ export function InternshipDetailPage() {
             <div className="mt-5 flex flex-wrap gap-5 border-y border-zinc-100 py-4 text-xs text-zinc-600">
               <span className="inline-flex items-center gap-1.5">
                 <Home className="h-4 w-4 text-zinc-400" />
-                Work from home ({internship.mode})
+                Work Mode:{" "}
+                {internship.mode === "Virtual / Remote"
+                  ? "Remote"
+                  : internship.mode}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-4 w-4 text-zinc-400" />
@@ -289,7 +292,7 @@ export function InternshipDetailPage() {
             {!user ? (
               <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-6 text-center">
                 <p className="text-sm font-bold text-zinc-900">
-                  Ready to apply for this virtual internship?
+                  Ready to apply for this global internship?
                 </p>
                 <div className="mt-3 flex justify-center gap-3">
                   <Link
@@ -312,7 +315,7 @@ export function InternshipDetailPage() {
                   variant: "warning",
                   title: `Signed in as ${user.role}`,
                   message:
-                    "Switch to an Intern account to submit applications for virtual internships.",
+                    "Switch to an Intern account to submit applications for global internships.",
                 }}
               />
             ) : existingApp ? (

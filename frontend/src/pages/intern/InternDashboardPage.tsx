@@ -26,9 +26,9 @@ import {
   type AlertMessage,
 } from "../../components/ui/AlertBanner";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
-import { CountrySelect } from "../../components/ui/CountrySelect";
 import { LanguagesSelector } from "../../components/ui/LanguagesSelector";
 import { LocalTimeBadge } from "../../components/ui/LocalTimeBadge";
+import { LocationSelector } from "../../components/ui/LocationSelector";
 import {
   TimezoneSelect,
   getDefaultTimezoneForCountry,
@@ -67,22 +67,28 @@ export function InternDashboardPage() {
   // Editable Profile fields
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("India");
+  const [countryCode, setCountryCode] = useState("IN");
+  const [stateName, setStateName] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [timezone, setTimezone] = useState("");
   const [languagesKnown, setLanguagesKnown] = useState<string[]>(["English"]);
   const [university, setUniversity] = useState("");
   const [degreeProgram, setDegreeProgram] = useState("");
+  const [graduationYear, setGraduationYear] = useState("");
   const [skillsText, setSkillsText] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [defaultResumeUrl, setDefaultResumeUrl] = useState("");
+  const [uploadingCollegeProof, setUploadingCollegeProof] = useState(false);
 
   function hydrateProfile(p: InternRecord) {
     setProfile(p);
     setFullName(p.fullName);
     setCountry(p.country || "India");
+    setCountryCode(p.countryCode || findCountryByName(p.country)?.code || "IN");
+    setStateName(p.state || "");
     setCity(p.city || "");
     setPhone(p.phone || "");
     setTimezone(
@@ -96,8 +102,9 @@ export function InternDashboardPage() {
             .filter(Boolean)
         : ["English"]
     );
-    setUniversity(p.university);
+    setUniversity(p.university || "");
     setDegreeProgram(p.degreeProgram || "");
+    setGraduationYear(p.graduationYear ? String(p.graduationYear) : "");
     setSkillsText(p.skills.join(", "));
     setGithubUrl(p.githubUrl || "");
     setPortfolioUrl(p.portfolioUrl || "");
@@ -139,12 +146,14 @@ export function InternDashboardPage() {
     const res = await api.updateInternProfile({
       fullName,
       country,
+      state: stateName || undefined,
       city: city || undefined,
       phone: phone || undefined,
       timezone: timezone || undefined,
       preferredLanguage: languagesKnown.join(", ") || undefined,
-      university,
+      university: university || undefined,
       degreeProgram: degreeProgram || undefined,
+      graduationYear: graduationYear || undefined,
       skills: skillsText
         .split(",")
         .map((s) => s.trim())
@@ -162,7 +171,7 @@ export function InternDashboardPage() {
         variant: "success",
         title: "Profile Saved",
         message:
-          "Your details will auto-fill future virtual internship applications.",
+          "Your details will auto-fill future global internship applications.",
       });
     } else {
       setAlert({
@@ -242,6 +251,69 @@ export function InternDashboardPage() {
         variant: "danger",
         message: res.error || "Could not open uploaded PDF resume.",
       });
+    }
+  }
+
+  async function handleViewMyCollegeProof() {
+    if (!user?.id) return;
+    const res = await api.getKycDocumentUrl(user.id, "college");
+    if (res.success && res.data?.signedUrl) {
+      window.open(res.data.signedUrl, "_blank", "noopener,noreferrer");
+    } else {
+      setAlert({
+        variant: "danger",
+        message: res.error || "No college verification document uploaded yet.",
+      });
+    }
+  }
+
+  async function handleCollegeProofUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setAlert({
+        variant: "danger",
+        message: "College ID / Bonafide file must be 5 MB or smaller.",
+      });
+      return;
+    }
+    setUploadingCollegeProof(true);
+    try {
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const r = String(reader.result || "");
+          const i = r.indexOf(",");
+          resolve(i >= 0 ? r.slice(i + 1) : r);
+        };
+        reader.onerror = () => reject(new Error("Read error"));
+        reader.readAsDataURL(file);
+      });
+      const res = await api.uploadCollegeProof({
+        proofType:
+          profile?.collegeProofType === "bonafide_certificate"
+            ? "bonafide_certificate"
+            : "college_id",
+        fileName: file.name,
+        contentBase64: b64,
+      });
+      if (res.success) {
+        setAlert({
+          variant: "success",
+          message: "Student verification document updated.",
+        });
+        void load();
+      } else {
+        setAlert({
+          variant: "danger",
+          message: res.error || "Failed to upload document.",
+        });
+      }
+    } finally {
+      setUploadingCollegeProof(false);
     }
   }
 
@@ -413,10 +485,10 @@ export function InternDashboardPage() {
                 <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
                   <Briefcase className="mx-auto h-9 w-9 text-zinc-300" />
                   <h2 className="mt-3 text-base font-bold text-zinc-900">
-                    Start your virtual internship journey
+                    Start your global internship journey
                   </h2>
                   <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-zinc-500">
-                    You haven&apos;t applied to any virtual internships yet.
+                    You haven&apos;t applied to any global internships yet.
                     Explore Admin-approved partner cohorts and submit your first
                     application.
                   </p>
@@ -729,6 +801,49 @@ export function InternDashboardPage() {
                 </div>
               </div>
 
+              {/* Identity & Student Verification Status Card */}
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-zinc-900">
+                      Identity (KYC) &amp; Student Verification
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Status:{" "}
+                      <strong className="uppercase text-teal-800">
+                        {profile?.kycStatus || "pending"}
+                      </strong>
+                      {profile?.kycNumberMasked
+                        ? ` · ID: ${profile.kycNumberMasked}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleViewMyCollegeProof()}
+                      className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                    >
+                      View College Proof
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100">
+                      <Upload className="h-3 w-3" />
+                      {uploadingCollegeProof
+                        ? "Uploading..."
+                        : "Upload / Replace College ID"}
+                      <input
+                        type="file"
+                        accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+                        disabled={uploadingCollegeProof}
+                        onChange={(e) => void handleCollegeProofUpload(e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
               {/* Editable Intern Profile Form */}
               <form
                 onSubmit={handleSaveProfile}
@@ -743,46 +858,35 @@ export function InternDashboardPage() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      Country *
-                    </label>
-                    <CountrySelect
-                      className="mt-1"
-                      value={country}
-                      onChange={(name, meta) => {
-                        setCountry(name);
-                        setTimezone(getDefaultTimezoneForCountry(meta.code));
-                      }}
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-700">
-                      City
-                    </label>
-                    <input
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
+                <LocationSelector
+                  country={country}
+                  countryCode={countryCode}
+                  state={stateName}
+                  city={city}
+                  required={false}
+                  onChange={(next) => {
+                    setCountry(next.country);
+                    setCountryCode(next.countryCode);
+                    setStateName(next.state);
+                    setCity(next.city);
+                    setTimezone(getDefaultTimezoneForCountry(next.countryCode));
+                  }}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
                       Mobile Number
@@ -800,7 +904,7 @@ export function InternDashboardPage() {
                     </label>
                     <TimezoneSelect
                       className="mt-1 rounded-xl text-xs"
-                      countryCode={findCountryByName(country)?.code}
+                      countryCode={countryCode}
                       value={timezone}
                       onChange={setTimezone}
                     />
@@ -813,27 +917,42 @@ export function InternDashboardPage() {
                   onChange={setLanguagesKnown}
                 />
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      University / College *
+                      University / College
                     </label>
                     <input
                       type="text"
-                      required
                       value={university}
                       onChange={(e) => setUniversity(e.target.value)}
+                      placeholder="e.g. Anna University"
                       className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-zinc-700">
-                      Degree / Year
+                      Degree Program
                     </label>
                     <input
                       type="text"
                       value={degreeProgram}
                       onChange={(e) => setDegreeProgram(e.target.value)}
+                      placeholder="e.g. B.Tech CS"
+                      className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Graduation Year
+                    </label>
+                    <input
+                      type="number"
+                      min={2020}
+                      max={2035}
+                      value={graduationYear}
+                      onChange={(e) => setGraduationYear(e.target.value)}
+                      placeholder="2027"
                       className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
                     />
                   </div>
