@@ -6,6 +6,5 @@ dist/
 .env.local
 .DS_Store
 
-don't_push
-
-supabase
+don't_push/
+supabase/
