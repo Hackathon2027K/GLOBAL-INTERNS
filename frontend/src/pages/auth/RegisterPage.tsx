@@ -14,7 +14,6 @@ import {
 import { Footer } from "../../components/layout/Footer";
 import { Navbar } from "../../components/layout/Navbar";
 import { AlertBanner } from "../../components/ui/AlertBanner";
-import { EmailInputWithOtp } from "../../components/ui/EmailInputWithOtp";
 import { LocationSelector } from "../../components/ui/LocationSelector";
 import {
   PasswordStrengthInput,
@@ -69,8 +68,6 @@ export function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [emailVerified, setEmailVerified] = useState(false);
-  const [emailOtp, setEmailOtp] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("IN");
   const [phoneNational, setPhoneNational] = useState("");
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -135,8 +132,8 @@ export function RegisterPage() {
       setError("Please enter both your First Name and Last Name.");
       return;
     }
-    if (!emailVerified || !emailOtp) {
-      setError("Please verify your email address with OTP before continuing.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      setError("Please enter a valid email address before continuing.");
       return;
     }
     if (!phoneVerified || !verifiedE164 || !verifiedPhoneOtp) {
@@ -242,8 +239,8 @@ export function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    if (!emailVerified || !emailOtp) {
-      setError("Please verify your email address with OTP.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      setError("Please enter a valid email address.");
       return;
     }
     if (!phoneVerified || !verifiedE164 || !verifiedPhoneOtp) {
@@ -278,7 +275,6 @@ export function RegisterPage() {
             firstName: firstName.trim(),
             lastName: lastName.trim(),
             email: email.trim().toLowerCase(),
-            emailOtp,
             password,
             country,
             countryCode,
@@ -306,7 +302,6 @@ export function RegisterPage() {
         : await register({
             role: "partner",
             email: email.trim().toLowerCase(),
-            emailOtp,
             password,
             country,
             countryCode,
@@ -466,16 +461,19 @@ export function RegisterPage() {
                     </div>
                   </div>
 
-                  <EmailInputWithOtp
-                    label="Email Address (OTP Verification Required) *"
-                    email={email}
-                    onEmailChange={setEmail}
-                    verified={emailVerified}
-                    onVerifiedChange={(ok, otp) => {
-                      setEmailVerified(ok);
-                      setEmailOtp(otp);
-                    }}
-                  />
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-700">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                    />
+                  </div>
 
                   <PhoneInputWithOtp
                     label="Mobile Number (OTP Verification Required) *"
@@ -853,16 +851,19 @@ export function RegisterPage() {
                   }}
                 />
 
-                <EmailInputWithOtp
-                  label="Work Email (OTP Verification Required) *"
-                  email={email}
-                  onEmailChange={setEmail}
-                  verified={emailVerified}
-                  onVerifiedChange={(ok, otp) => {
-                    setEmailVerified(ok);
-                    setEmailOtp(otp);
-                  }}
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700">
+                    Work Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="hr@company.com"
+                    className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                  />
+                </div>
 
                 <PhoneInputWithOtp
                   label="Mobile Number (OTP Verification Required) *"
@@ -981,7 +982,6 @@ export function RegisterPage() {
                   type="submit"
                   disabled={
                     loading ||
-                    !emailVerified ||
                     !phoneVerified ||
                     !passwordStatus.isValid
                   }
@@ -989,8 +989,8 @@ export function RegisterPage() {
                 >
                   {loading
                     ? "Creating account..."
-                    : !emailVerified || !phoneVerified
-                      ? "Verify Email & Mobile OTP to Continue"
+                    : !phoneVerified
+                      ? "Verify Mobile OTP to Continue"
                       : "Register Partner (Pending Admin Approval)"}
                 </button>
               </>

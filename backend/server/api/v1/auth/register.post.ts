@@ -208,7 +208,8 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  // Look up the Supabase Auth user verified via real Supabase Email OTP (/auth/email/verify-otp)
+  // Email confirmation is temporarily disabled for testing (tracked in don't_push/PRE_PRODUCTION_BACKLOG.md).
+  // If a pending Supabase Auth user already exists from an earlier OTP attempt, update it; otherwise create directly.
   const { data: listedUsers } = await supabase.auth.admin.listUsers({
     page: 1,
     perPage: 1000,
@@ -216,20 +217,6 @@ export default defineEventHandler(async (event) => {
   const pendingAuthUser = (listedUsers?.users ?? []).find(
     (u) => u.email?.toLowerCase() === email
   );
-
-  const isSupabaseEmailVerified = Boolean(
-    pendingAuthUser &&
-      (pendingAuthUser.user_metadata?.email_otp_verified === true ||
-        pendingAuthUser.email_confirmed_at)
-  );
-
-  if (!isSupabaseEmailVerified) {
-    return fail(
-      event,
-      400,
-      "Please verify your email address with the verification code sent to your inbox before registering."
-    );
-  }
 
   let userId: string;
   if (pendingAuthUser) {
@@ -251,7 +238,7 @@ export default defineEventHandler(async (event) => {
           city,
           phone: phoneCheck.e164,
           phone_verified: true,
-          email_verified: true,
+          email_verified: false,
         },
       });
     if (updateUserErr || !updatedUser.user) {
@@ -278,7 +265,7 @@ export default defineEventHandler(async (event) => {
           city,
           phone: phoneCheck.e164,
           phone_verified: true,
-          email_verified: true,
+          email_verified: false,
         },
       });
 

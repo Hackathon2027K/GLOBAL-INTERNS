@@ -228,7 +228,7 @@ export const api = {
     lastName?: string;
     fullName?: string;
     email: string;
-    emailOtp: string;
+    emailOtp?: string;
     password: string;
     country: string;
     countryCode?: string;
